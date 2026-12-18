@@ -1,0 +1,143 @@
+[
+ {
+  "id": "fb-ballon-dor-recent",
+  "title": {
+   "en": "Ballon d'Or winners (2015–2025)",
+   "fr": "Ballons d'Or (2015–2025)",
+   "de": "Ballon-d’Or-Sieger (2015–2025)"
+  },
+  "headers": {
+   "en": [
+    "Year",
+    "Winner",
+    "Club"
+   ],
+   "fr": [
+    "Année",
+    "Lauréat",
+    "Club"
+   ],
+   "de": [
+    "Jahr",
+    "Sieger",
+    "Verein"
+   ]
+  },
+  "answerCol": 1,
+  "minutes": 3,
+  "rows": [
+   {
+    "cells": [
+     "2015",
+     "Lionel Messi",
+     "Barcelona"
+    ],
+    "accept": [
+     "Lionel Messi",
+     "Messi"
+    ]
+   },
+   {
+    "cells": [
+     "2016",
+     "Cristiano Ronaldo",
+     "Real Madrid"
+    ],
+    "accept": [
+     "Cristiano Ronaldo",
+     "Ronaldo",
+     "CR7"
+    ]
+   },
+   {
+    "cells": [
+     "2017",
+     "Cristiano Ronaldo",
+     "Real Madrid"
+    ],
+    "accept": [
+     "Cristiano Ronaldo",
+     "Ronaldo",
+     "CR7"
+    ]
+   },
+   {
+    "cells": [
+     "2018",
+     "Luka Modrić",
+     "Real Madrid"
+    ],
+    "accept": [
+     "Luka Modric",
+     "Modric"
+    ]
+   },
+   {
+    "cells": [
+     "2019",
+     "Lionel Messi",
+     "Barcelona"
+    ],
+    "accept": [
+     "Lionel Messi",
+     "Messi"
+    ]
+   },
+   {
+    "cells": [
+     "2021",
+     "Lionel Messi",
+     "Paris Saint-Germain"
+    ],
+    "accept": [
+     "Lionel Messi",
+     "Messi"
+    ]
+   },
+   {
+    "cells": [
+     "2022",
+     "Karim Benzema",
+     "Real Madrid"
+    ],
+    "accept": [
+     "Karim Benzema",
+     "Benzema"
+    ]
+   },
+   {
+    "cells": [
+     "2023",
+     "Lionel Messi",
+     "Inter Miami"
+    ],
+    "accept": [
+     "Lionel Messi",
+     "Messi"
+    ]
+   },
+   {
+    "cells": [
+     "2024",
+     "Rodri",
+     "Manchester City"
+    ],
+    "accept": [
+     "Rodri",
+     "Rodrigo Hernandez"
+    ]
+   },
+   {
+    "cells": [
+     "2025",
+     "Ousmane Dembélé",
+     "Paris Saint-Germain"
+    ],
+    "accept": [
+     "Ousmane Dembele",
+     "Dembele"
+    ]
+   }
+  ]
+ }
+]

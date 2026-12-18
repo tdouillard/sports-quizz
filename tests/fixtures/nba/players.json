@@ -1,0 +1,1028 @@
+[
+ {
+  "id": "nba-lebron-james",
+  "name": "LeBron James",
+  "aliases": [],
+  "fame": 99,
+  "nationality": [
+   "us"
+  ],
+  "born": "1984-12-30",
+  "positions": [
+   "F",
+   "G"
+  ],
+  "heightCm": 206,
+  "number": 23,
+  "stints": [
+   {
+    "teamId": "nba-cle",
+    "from": 2004,
+    "to": 2010
+   },
+   {
+    "teamId": "nba-mia",
+    "from": 2011,
+    "to": 2014
+   },
+   {
+    "teamId": "nba-cle",
+    "from": 2015,
+    "to": 2018
+   },
+   {
+    "teamId": "nba-lal",
+    "from": 2019,
+    "to": null
+   }
+  ],
+  "honours": [
+   {
+    "kind": "champion",
+    "year": 2012,
+    "teamId": "nba-mia"
+   },
+   {
+    "kind": "champion",
+    "year": 2013,
+    "teamId": "nba-mia"
+   },
+   {
+    "kind": "champion",
+    "year": 2016,
+    "teamId": "nba-cle"
+   },
+   {
+    "kind": "champion",
+    "year": 2020,
+    "teamId": "nba-lal"
+   },
+   {
+    "kind": "mvp",
+    "year": 2009
+   },
+   {
+    "kind": "mvp",
+    "year": 2010
+   },
+   {
+    "kind": "mvp",
+    "year": 2012
+   },
+   {
+    "kind": "mvp",
+    "year": 2013
+   }
+  ],
+  "stats": {
+   "pts": 42000,
+   "reb": 11700,
+   "ast": 11500,
+   "games": 1560
+  },
+  "extra": {
+   "college": null,
+   "draft": {
+    "year": 2003,
+    "pick": 1
+   }
+  }
+ },
+ {
+  "id": "nba-kobe-bryant",
+  "name": "Kobe Bryant",
+  "aliases": [],
+  "fame": 98,
+  "nationality": [
+   "us"
+  ],
+  "born": "1978-08-23",
+  "positions": [
+   "G"
+  ],
+  "heightCm": 198,
+  "number": 24,
+  "stints": [
+   {
+    "teamId": "nba-lal",
+    "from": 1997,
+    "to": 2016
+   }
+  ],
+  "honours": [
+   {
+    "kind": "champion",
+    "year": 2000,
+    "teamId": "nba-lal"
+   },
+   {
+    "kind": "champion",
+    "year": 2001,
+    "teamId": "nba-lal"
+   },
+   {
+    "kind": "champion",
+    "year": 2002,
+    "teamId": "nba-lal"
+   },
+   {
+    "kind": "champion",
+    "year": 2009,
+    "teamId": "nba-lal"
+   },
+   {
+    "kind": "champion",
+    "year": 2010,
+    "teamId": "nba-lal"
+   },
+   {
+    "kind": "mvp",
+    "year": 2008
+   }
+  ],
+  "stats": {
+   "pts": 33643,
+   "reb": 7047,
+   "ast": 6306,
+   "games": 1346
+  },
+  "extra": {
+   "college": null,
+   "draft": {
+    "year": 1996,
+    "pick": 13
+   }
+  }
+ },
+ {
+  "id": "nba-michael-jordan",
+  "name": "Michael Jordan",
+  "aliases": [],
+  "fame": 100,
+  "nationality": [
+   "us"
+  ],
+  "born": "1963-02-17",
+  "positions": [
+   "G"
+  ],
+  "heightCm": 198,
+  "number": 23,
+  "stints": [
+   {
+    "teamId": "nba-chi",
+    "from": 1985,
+    "to": 1993
+   },
+   {
+    "teamId": "nba-chi",
+    "from": 1996,
+    "to": 1998
+   },
+   {
+    "teamId": "nba-was",
+    "from": 2002,
+    "to": 2003
+   }
+  ],
+  "honours": [
+   {
+    "kind": "champion",
+    "year": 1991,
+    "teamId": "nba-chi"
+   },
+   {
+    "kind": "champion",
+    "year": 1992,
+    "teamId": "nba-chi"
+   },
+   {
+    "kind": "champion",
+    "year": 1993,
+    "teamId": "nba-chi"
+   },
+   {
+    "kind": "champion",
+    "year": 1996,
+    "teamId": "nba-chi"
+   },
+   {
+    "kind": "champion",
+    "year": 1997,
+    "teamId": "nba-chi"
+   },
+   {
+    "kind": "champion",
+    "year": 1998,
+    "teamId": "nba-chi"
+   },
+   {
+    "kind": "mvp",
+    "year": 1988
+   },
+   {
+    "kind": "mvp",
+    "year": 1991
+   },
+   {
+    "kind": "mvp",
+    "year": 1992
+   },
+   {
+    "kind": "mvp",
+    "year": 1996
+   },
+   {
+    "kind": "mvp",
+    "year": 1998
+   }
+  ],
+  "stats": {
+   "pts": 32292,
+   "reb": 6672,
+   "ast": 5633,
+   "games": 1072
+  },
+  "extra": {
+   "college": "North Carolina",
+   "draft": {
+    "year": 1984,
+    "pick": 3
+   }
+  }
+ },
+ {
+  "id": "nba-shaquille-oneal",
+  "name": "Shaquille O'Neal",
+  "aliases": [],
+  "fame": 96,
+  "nationality": [
+   "us"
+  ],
+  "born": "1972-03-06",
+  "positions": [
+   "C"
+  ],
+  "heightCm": 216,
+  "number": 34,
+  "stints": [
+   {
+    "teamId": "nba-orl",
+    "from": 1993,
+    "to": 1996
+   },
+   {
+    "teamId": "nba-lal",
+    "from": 1997,
+    "to": 2004
+   },
+   {
+    "teamId": "nba-mia",
+    "from": 2005,
+    "to": 2008
+   },
+   {
+    "teamId": "nba-phx",
+    "from": 2008,
+    "to": 2009
+   },
+   {
+    "teamId": "nba-cle",
+    "from": 2010,
+    "to": 2010
+   },
+   {
+    "teamId": "nba-bos",
+    "from": 2011,
+    "to": 2011
+   }
+  ],
+  "honours": [
+   {
+    "kind": "champion",
+    "year": 2000,
+    "teamId": "nba-lal"
+   },
+   {
+    "kind": "champion",
+    "year": 2001,
+    "teamId": "nba-lal"
+   },
+   {
+    "kind": "champion",
+    "year": 2002,
+    "teamId": "nba-lal"
+   },
+   {
+    "kind": "champion",
+    "year": 2006,
+    "teamId": "nba-mia"
+   },
+   {
+    "kind": "mvp",
+    "year": 2000
+   }
+  ],
+  "stats": {
+   "pts": 28596,
+   "reb": 13099,
+   "ast": 3026,
+   "games": 1207
+  },
+  "extra": {
+   "college": "LSU",
+   "draft": {
+    "year": 1992,
+    "pick": 1
+   }
+  }
+ },
+ {
+  "id": "nba-tim-duncan",
+  "name": "Tim Duncan",
+  "aliases": [],
+  "fame": 94,
+  "nationality": [
+   "us"
+  ],
+  "born": "1976-04-25",
+  "positions": [
+   "F",
+   "C"
+  ],
+  "heightCm": 211,
+  "number": 21,
+  "stints": [
+   {
+    "teamId": "nba-sas",
+    "from": 1998,
+    "to": 2016
+   }
+  ],
+  "honours": [
+   {
+    "kind": "champion",
+    "year": 1999,
+    "teamId": "nba-sas"
+   },
+   {
+    "kind": "champion",
+    "year": 2003,
+    "teamId": "nba-sas"
+   },
+   {
+    "kind": "champion",
+    "year": 2005,
+    "teamId": "nba-sas"
+   },
+   {
+    "kind": "champion",
+    "year": 2007,
+    "teamId": "nba-sas"
+   },
+   {
+    "kind": "champion",
+    "year": 2014,
+    "teamId": "nba-sas"
+   },
+   {
+    "kind": "mvp",
+    "year": 2002
+   },
+   {
+    "kind": "mvp",
+    "year": 2003
+   }
+  ],
+  "stats": {
+   "pts": 26496,
+   "reb": 15091,
+   "ast": 4225,
+   "games": 1392
+  },
+  "extra": {
+   "college": "Wake Forest",
+   "draft": {
+    "year": 1997,
+    "pick": 1
+   }
+  }
+ },
+ {
+  "id": "nba-stephen-curry",
+  "name": "Stephen Curry",
+  "aliases": [],
+  "fame": 97,
+  "nationality": [
+   "us"
+  ],
+  "born": "1988-03-14",
+  "positions": [
+   "G"
+  ],
+  "heightCm": 188,
+  "number": 30,
+  "stints": [
+   {
+    "teamId": "nba-gsw",
+    "from": 2010,
+    "to": null
+   }
+  ],
+  "honours": [
+   {
+    "kind": "champion",
+    "year": 2015,
+    "teamId": "nba-gsw"
+   },
+   {
+    "kind": "champion",
+    "year": 2017,
+    "teamId": "nba-gsw"
+   },
+   {
+    "kind": "champion",
+    "year": 2018,
+    "teamId": "nba-gsw"
+   },
+   {
+    "kind": "champion",
+    "year": 2022,
+    "teamId": "nba-gsw"
+   },
+   {
+    "kind": "mvp",
+    "year": 2015
+   },
+   {
+    "kind": "mvp",
+    "year": 2016
+   }
+  ],
+  "stats": {
+   "pts": 25000,
+   "reb": 4800,
+   "ast": 6300,
+   "games": 1000
+  },
+  "extra": {
+   "college": "Davidson",
+   "draft": {
+    "year": 2009,
+    "pick": 7
+   }
+  }
+ },
+ {
+  "id": "nba-dwyane-wade",
+  "name": "Dwyane Wade",
+  "aliases": [],
+  "fame": 90,
+  "nationality": [
+   "us"
+  ],
+  "born": "1982-01-17",
+  "positions": [
+   "G"
+  ],
+  "heightCm": 193,
+  "number": 3,
+  "stints": [
+   {
+    "teamId": "nba-mia",
+    "from": 2004,
+    "to": 2016
+   },
+   {
+    "teamId": "nba-chi",
+    "from": 2017,
+    "to": 2017
+   },
+   {
+    "teamId": "nba-cle",
+    "from": 2018,
+    "to": 2018
+   },
+   {
+    "teamId": "nba-mia",
+    "from": 2018,
+    "to": 2019
+   }
+  ],
+  "honours": [
+   {
+    "kind": "champion",
+    "year": 2006,
+    "teamId": "nba-mia"
+   },
+   {
+    "kind": "champion",
+    "year": 2012,
+    "teamId": "nba-mia"
+   },
+   {
+    "kind": "champion",
+    "year": 2013,
+    "teamId": "nba-mia"
+   }
+  ],
+  "stats": {
+   "pts": 23165,
+   "reb": 4933,
+   "ast": 5310,
+   "games": 1054
+  },
+  "extra": {
+   "college": "Marquette",
+   "draft": {
+    "year": 2003,
+    "pick": 5
+   }
+  }
+ },
+ {
+  "id": "nba-larry-bird",
+  "name": "Larry Bird",
+  "aliases": [],
+  "fame": 93,
+  "nationality": [
+   "us"
+  ],
+  "born": "1956-12-07",
+  "positions": [
+   "F"
+  ],
+  "heightCm": 206,
+  "number": 33,
+  "stints": [
+   {
+    "teamId": "nba-bos",
+    "from": 1980,
+    "to": 1992
+   }
+  ],
+  "honours": [
+   {
+    "kind": "champion",
+    "year": 1981,
+    "teamId": "nba-bos"
+   },
+   {
+    "kind": "champion",
+    "year": 1984,
+    "teamId": "nba-bos"
+   },
+   {
+    "kind": "champion",
+    "year": 1986,
+    "teamId": "nba-bos"
+   },
+   {
+    "kind": "mvp",
+    "year": 1984
+   },
+   {
+    "kind": "mvp",
+    "year": 1985
+   },
+   {
+    "kind": "mvp",
+    "year": 1986
+   }
+  ],
+  "stats": {
+   "pts": 21791,
+   "reb": 8974,
+   "ast": 5695,
+   "games": 897
+  },
+  "extra": {
+   "college": "Indiana State",
+   "draft": {
+    "year": 1978,
+    "pick": 6
+   }
+  }
+ },
+ {
+  "id": "nba-magic-johnson",
+  "name": "Magic Johnson",
+  "aliases": [],
+  "fame": 94,
+  "nationality": [
+   "us"
+  ],
+  "born": "1959-08-14",
+  "positions": [
+   "G"
+  ],
+  "heightCm": 206,
+  "number": 32,
+  "stints": [
+   {
+    "teamId": "nba-lal",
+    "from": 1980,
+    "to": 1991
+   },
+   {
+    "teamId": "nba-lal",
+    "from": 1996,
+    "to": 1996
+   }
+  ],
+  "honours": [
+   {
+    "kind": "champion",
+    "year": 1980,
+    "teamId": "nba-lal"
+   },
+   {
+    "kind": "champion",
+    "year": 1982,
+    "teamId": "nba-lal"
+   },
+   {
+    "kind": "champion",
+    "year": 1985,
+    "teamId": "nba-lal"
+   },
+   {
+    "kind": "champion",
+    "year": 1987,
+    "teamId": "nba-lal"
+   },
+   {
+    "kind": "champion",
+    "year": 1988,
+    "teamId": "nba-lal"
+   },
+   {
+    "kind": "mvp",
+    "year": 1987
+   },
+   {
+    "kind": "mvp",
+    "year": 1989
+   },
+   {
+    "kind": "mvp",
+    "year": 1990
+   }
+  ],
+  "stats": {
+   "pts": 17707,
+   "reb": 6559,
+   "ast": 10141,
+   "games": 906
+  },
+  "extra": {
+   "college": "Michigan State",
+   "draft": {
+    "year": 1979,
+    "pick": 1
+   }
+  }
+ },
+ {
+  "id": "nba-dennis-rodman",
+  "name": "Dennis Rodman",
+  "aliases": [],
+  "fame": 85,
+  "nationality": [
+   "us"
+  ],
+  "born": "1961-05-13",
+  "positions": [
+   "F"
+  ],
+  "heightCm": 201,
+  "number": 91,
+  "stints": [
+   {
+    "teamId": "nba-det",
+    "from": 1987,
+    "to": 1993
+   },
+   {
+    "teamId": "nba-sas",
+    "from": 1994,
+    "to": 1995
+   },
+   {
+    "teamId": "nba-chi",
+    "from": 1996,
+    "to": 1998
+   },
+   {
+    "teamId": "nba-lal",
+    "from": 1999,
+    "to": 1999
+   },
+   {
+    "teamId": "nba-dal",
+    "from": 2000,
+    "to": 2000
+   }
+  ],
+  "honours": [
+   {
+    "kind": "champion",
+    "year": 1989,
+    "teamId": "nba-det"
+   },
+   {
+    "kind": "champion",
+    "year": 1990,
+    "teamId": "nba-det"
+   },
+   {
+    "kind": "champion",
+    "year": 1996,
+    "teamId": "nba-chi"
+   },
+   {
+    "kind": "champion",
+    "year": 1997,
+    "teamId": "nba-chi"
+   },
+   {
+    "kind": "champion",
+    "year": 1998,
+    "teamId": "nba-chi"
+   }
+  ],
+  "stats": {
+   "pts": 6683,
+   "reb": 11954,
+   "ast": 1600,
+   "games": 911
+  },
+  "extra": {
+   "college": "Southeastern Oklahoma State",
+   "draft": {
+    "year": 1986,
+    "pick": 27
+   }
+  }
+ },
+ {
+  "id": "nba-dirk-nowitzki",
+  "name": "Dirk Nowitzki",
+  "aliases": [],
+  "fame": 92,
+  "nationality": [
+   "de"
+  ],
+  "born": "1978-06-19",
+  "positions": [
+   "F"
+  ],
+  "heightCm": 213,
+  "number": 41,
+  "stints": [
+   {
+    "teamId": "nba-dal",
+    "from": 1999,
+    "to": 2019
+   }
+  ],
+  "honours": [
+   {
+    "kind": "champion",
+    "year": 2011,
+    "teamId": "nba-dal"
+   },
+   {
+    "kind": "mvp",
+    "year": 2007
+   }
+  ],
+  "stats": {
+   "pts": 31560,
+   "reb": 11489,
+   "ast": 3651,
+   "games": 1522
+  },
+  "extra": {
+   "college": null,
+   "draft": {
+    "year": 1998,
+    "pick": 9
+   }
+  }
+ },
+ {
+  "id": "nba-steve-nash",
+  "name": "Steve Nash",
+  "aliases": [],
+  "fame": 86,
+  "nationality": [
+   "ca"
+  ],
+  "born": "1974-02-07",
+  "positions": [
+   "G"
+  ],
+  "heightCm": 191,
+  "number": 13,
+  "stints": [
+   {
+    "teamId": "nba-phx",
+    "from": 1997,
+    "to": 1998
+   },
+   {
+    "teamId": "nba-dal",
+    "from": 1999,
+    "to": 2004
+   },
+   {
+    "teamId": "nba-phx",
+    "from": 2005,
+    "to": 2012
+   },
+   {
+    "teamId": "nba-lal",
+    "from": 2013,
+    "to": 2014
+   }
+  ],
+  "honours": [
+   {
+    "kind": "mvp",
+    "year": 2005
+   },
+   {
+    "kind": "mvp",
+    "year": 2006
+   }
+  ],
+  "stats": {
+   "pts": 17387,
+   "reb": 3642,
+   "ast": 10335,
+   "games": 1217
+  },
+  "extra": {
+   "college": "Santa Clara",
+   "draft": {
+    "year": 1996,
+    "pick": 15
+   }
+  }
+ },
+ {
+  "id": "nba-tony-parker",
+  "name": "Tony Parker",
+  "aliases": [],
+  "fame": 82,
+  "nationality": [
+   "fr"
+  ],
+  "born": "1982-05-17",
+  "positions": [
+   "G"
+  ],
+  "heightCm": 188,
+  "number": 9,
+  "stints": [
+   {
+    "teamId": "nba-sas",
+    "from": 2002,
+    "to": 2018
+   },
+   {
+    "teamId": "nba-cha",
+    "from": 2019,
+    "to": 2019
+   }
+  ],
+  "honours": [
+   {
+    "kind": "champion",
+    "year": 2003,
+    "teamId": "nba-sas"
+   },
+   {
+    "kind": "champion",
+    "year": 2005,
+    "teamId": "nba-sas"
+   },
+   {
+    "kind": "champion",
+    "year": 2007,
+    "teamId": "nba-sas"
+   },
+   {
+    "kind": "champion",
+    "year": 2014,
+    "teamId": "nba-sas"
+   },
+   {
+    "kind": "finals-mvp",
+    "year": 2007
+   }
+  ],
+  "stats": {
+   "pts": 19473,
+   "reb": 3274,
+   "ast": 7036,
+   "games": 1254
+  },
+  "extra": {
+   "college": null,
+   "draft": {
+    "year": 2001,
+    "pick": 28
+   }
+  }
+ },
+ {
+  "id": "nba-isiah-thomas",
+  "name": "Isiah Thomas",
+  "aliases": [],
+  "fame": 84,
+  "nationality": [
+   "us"
+  ],
+  "born": "1961-04-30",
+  "positions": [
+   "G"
+  ],
+  "heightCm": 185,
+  "number": 11,
+  "stints": [
+   {
+    "teamId": "nba-det",
+    "from": 1982,
+    "to": 1994
+   }
+  ],
+  "honours": [
+   {
+    "kind": "champion",
+    "year": 1989,
+    "teamId": "nba-det"
+   },
+   {
+    "kind": "champion",
+    "year": 1990,
+    "teamId": "nba-det"
+   }
+  ],
+  "stats": {
+   "pts": 18822,
+   "reb": 3478,
+   "ast": 9061,
+   "games": 979
+  },
+  "extra": {
+   "college": "Indiana",
+   "draft": {
+    "year": 1981,
+    "pick": 2
+   }
+  }
+ },
+ {
+  "id": "nba-jalen-brunson",
+  "name": "Jalen Brunson",
+  "aliases": [],
+  "fame": 75,
+  "nationality": [
+   "us"
+  ],
+  "born": "1996-08-31",
+  "positions": [
+   "G"
+  ],
+  "heightCm": 188,
+  "number": 11,
+  "stints": [
+   {
+    "teamId": "nba-dal",
+    "from": 2019,
+    "to": 2022
+   },
+   {
+    "teamId": "nba-nyk",
+    "from": 2023,
+    "to": null
+   }
+  ],
+  "honours": [],
+  "stats": {
+   "pts": 10000,
+   "reb": 2000,
+   "ast": 3500,
+   "games": 500
+  },
+  "extra": {
+   "college": "Villanova",
+   "draft": {
+    "year": 2018,
+    "pick": 33
+   }
+  }
+ }
+]

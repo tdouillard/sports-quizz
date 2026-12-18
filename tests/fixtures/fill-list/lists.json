@@ -1,0 +1,15 @@
+[
+ {
+  "id": "t-fill-basic",
+  "title": { "en": "Test list" },
+  "headers": { "en": ["Year", "Winner", "Club"] },
+  "answerCol": 1,
+  "minutes": 1,
+  "rows": [
+   { "cells": ["2018", "Luka Modrić", "Real Madrid"], "accept": ["Luka Modrić", "Modric"] },
+   { "cells": ["2019", "Lionel Messi", "Barcelona"], "accept": ["Lionel Messi", "Messi"] },
+   { "cells": ["2020", "Los Angeles Lakers", "Miami Heat"], "accept": ["Lakers"] },
+   { "cells": ["2021", "Los Angeles Lakers", "Phoenix Suns"], "accept": ["Lakers"] }
+  ]
+ }
+]

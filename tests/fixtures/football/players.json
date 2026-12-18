@@ -1,0 +1,586 @@
+[
+ {
+  "id": "fb-zinedine-zidane",
+  "name": "Zinedine Zidane",
+  "aliases": [
+   "Zizou"
+  ],
+  "fame": 99,
+  "nationality": [
+   "fr"
+  ],
+  "born": "1972-06-23",
+  "positions": [
+   "MF"
+  ],
+  "number": 5,
+  "stints": [
+   {
+    "teamId": "fb-cannes",
+    "from": 1989,
+    "to": 1992
+   },
+   {
+    "teamId": "fb-bordeaux",
+    "from": 1993,
+    "to": 1996
+   },
+   {
+    "teamId": "fb-juventus",
+    "from": 1997,
+    "to": 2001
+   },
+   {
+    "teamId": "fb-real-madrid",
+    "from": 2002,
+    "to": 2006
+   }
+  ],
+  "honours": [
+   {
+    "kind": "world-cup",
+    "year": 1998
+   },
+   {
+    "kind": "euro",
+    "year": 2000
+   },
+   {
+    "kind": "ballon-dor",
+    "year": 1998
+   },
+   {
+    "kind": "ucl",
+    "year": 2002,
+    "teamId": "fb-real-madrid"
+   },
+   {
+    "kind": "league-title",
+    "year": 1997,
+    "teamId": "fb-juventus"
+   },
+   {
+    "kind": "league-title",
+    "year": 1998,
+    "teamId": "fb-juventus"
+   },
+   {
+    "kind": "league-title",
+    "year": 2003,
+    "teamId": "fb-real-madrid"
+   }
+  ],
+  "stats": {},
+  "extra": {}
+ },
+ {
+  "id": "fb-cristiano-ronaldo",
+  "name": "Cristiano Ronaldo",
+  "aliases": [
+   "CR7"
+  ],
+  "fame": 100,
+  "nationality": [
+   "pt"
+  ],
+  "born": "1985-02-05",
+  "positions": [
+   "FW"
+  ],
+  "number": 7,
+  "stints": [
+   {
+    "teamId": "fb-sporting",
+    "from": 2003,
+    "to": 2003
+   },
+   {
+    "teamId": "fb-man-united",
+    "from": 2004,
+    "to": 2009
+   },
+   {
+    "teamId": "fb-real-madrid",
+    "from": 2010,
+    "to": 2018
+   },
+   {
+    "teamId": "fb-juventus",
+    "from": 2019,
+    "to": 2021
+   },
+   {
+    "teamId": "fb-man-united",
+    "from": 2022,
+    "to": 2023
+   },
+   {
+    "teamId": "fb-al-nassr",
+    "from": 2023,
+    "to": null
+   }
+  ],
+  "honours": [
+   {
+    "kind": "ballon-dor",
+    "year": 2008
+   },
+   {
+    "kind": "ballon-dor",
+    "year": 2013
+   },
+   {
+    "kind": "ballon-dor",
+    "year": 2014
+   },
+   {
+    "kind": "ballon-dor",
+    "year": 2016
+   },
+   {
+    "kind": "ballon-dor",
+    "year": 2017
+   },
+   {
+    "kind": "ucl",
+    "year": 2008,
+    "teamId": "fb-man-united"
+   },
+   {
+    "kind": "ucl",
+    "year": 2014,
+    "teamId": "fb-real-madrid"
+   },
+   {
+    "kind": "ucl",
+    "year": 2016,
+    "teamId": "fb-real-madrid"
+   },
+   {
+    "kind": "ucl",
+    "year": 2017,
+    "teamId": "fb-real-madrid"
+   },
+   {
+    "kind": "ucl",
+    "year": 2018,
+    "teamId": "fb-real-madrid"
+   },
+   {
+    "kind": "euro",
+    "year": 2016
+   }
+  ],
+  "stats": {},
+  "extra": {}
+ },
+ {
+  "id": "fb-lionel-messi",
+  "name": "Lionel Messi",
+  "aliases": [
+   "Leo Messi"
+  ],
+  "fame": 100,
+  "nationality": [
+   "ar"
+  ],
+  "born": "1987-06-24",
+  "positions": [
+   "FW"
+  ],
+  "number": 10,
+  "stints": [
+   {
+    "teamId": "fb-barcelona",
+    "from": 2005,
+    "to": 2021
+   },
+   {
+    "teamId": "fb-psg",
+    "from": 2022,
+    "to": 2023
+   },
+   {
+    "teamId": "fb-inter-miami",
+    "from": 2023,
+    "to": null
+   }
+  ],
+  "honours": [
+   {
+    "kind": "ballon-dor",
+    "year": 2009
+   },
+   {
+    "kind": "ballon-dor",
+    "year": 2010
+   },
+   {
+    "kind": "ballon-dor",
+    "year": 2011
+   },
+   {
+    "kind": "ballon-dor",
+    "year": 2012
+   },
+   {
+    "kind": "ballon-dor",
+    "year": 2015
+   },
+   {
+    "kind": "ballon-dor",
+    "year": 2019
+   },
+   {
+    "kind": "ballon-dor",
+    "year": 2021
+   },
+   {
+    "kind": "ballon-dor",
+    "year": 2023
+   },
+   {
+    "kind": "world-cup",
+    "year": 2022
+   },
+   {
+    "kind": "ucl",
+    "year": 2006,
+    "teamId": "fb-barcelona"
+   },
+   {
+    "kind": "ucl",
+    "year": 2009,
+    "teamId": "fb-barcelona"
+   },
+   {
+    "kind": "ucl",
+    "year": 2011,
+    "teamId": "fb-barcelona"
+   },
+   {
+    "kind": "ucl",
+    "year": 2015,
+    "teamId": "fb-barcelona"
+   },
+   {
+    "kind": "copa-america",
+    "year": 2021
+   },
+   {
+    "kind": "copa-america",
+    "year": 2024
+   }
+  ],
+  "stats": {},
+  "extra": {}
+ },
+ {
+  "id": "fb-kylian-mbappe",
+  "name": "Kylian Mbappé",
+  "aliases": [],
+  "fame": 97,
+  "nationality": [
+   "fr"
+  ],
+  "born": "1998-12-20",
+  "positions": [
+   "FW"
+  ],
+  "number": 10,
+  "stints": [
+   {
+    "teamId": "fb-monaco",
+    "from": 2016,
+    "to": 2017
+   },
+   {
+    "teamId": "fb-psg",
+    "from": 2018,
+    "to": 2024
+   },
+   {
+    "teamId": "fb-real-madrid",
+    "from": 2025,
+    "to": null
+   }
+  ],
+  "honours": [
+   {
+    "kind": "world-cup",
+    "year": 2018
+   }
+  ],
+  "stats": {},
+  "extra": {}
+ },
+ {
+  "id": "fb-robert-lewandowski",
+  "name": "Robert Lewandowski",
+  "aliases": [
+   "Lewy"
+  ],
+  "fame": 94,
+  "nationality": [
+   "pl"
+  ],
+  "born": "1988-08-21",
+  "positions": [
+   "FW"
+  ],
+  "number": 9,
+  "stints": [
+   {
+    "teamId": "fb-dortmund",
+    "from": 2011,
+    "to": 2014
+   },
+   {
+    "teamId": "fb-bayern",
+    "from": 2015,
+    "to": 2022
+   },
+   {
+    "teamId": "fb-barcelona",
+    "from": 2023,
+    "to": null
+   }
+  ],
+  "honours": [
+   {
+    "kind": "ucl",
+    "year": 2020,
+    "teamId": "fb-bayern"
+   }
+  ],
+  "stats": {},
+  "extra": {}
+ },
+ {
+  "id": "fb-kaka",
+  "name": "Kaká",
+  "aliases": [
+   "Ricardo Kaká"
+  ],
+  "fame": 92,
+  "nationality": [
+   "br"
+  ],
+  "born": "1982-04-22",
+  "positions": [
+   "MF"
+  ],
+  "number": 22,
+  "stints": [
+   {
+    "teamId": "fb-ac-milan",
+    "from": 2004,
+    "to": 2009
+   },
+   {
+    "teamId": "fb-real-madrid",
+    "from": 2010,
+    "to": 2013
+   },
+   {
+    "teamId": "fb-ac-milan",
+    "from": 2014,
+    "to": 2014
+   }
+  ],
+  "honours": [
+   {
+    "kind": "ballon-dor",
+    "year": 2007
+   },
+   {
+    "kind": "ucl",
+    "year": 2007,
+    "teamId": "fb-ac-milan"
+   },
+   {
+    "kind": "world-cup",
+    "year": 2002
+   }
+  ],
+  "stats": {},
+  "extra": {}
+ },
+ {
+  "id": "fb-ronaldinho",
+  "name": "Ronaldinho",
+  "aliases": [],
+  "fame": 95,
+  "nationality": [
+   "br"
+  ],
+  "born": "1980-03-21",
+  "positions": [
+   "FW",
+   "MF"
+  ],
+  "number": 10,
+  "stints": [
+   {
+    "teamId": "fb-psg",
+    "from": 2002,
+    "to": 2003
+   },
+   {
+    "teamId": "fb-barcelona",
+    "from": 2004,
+    "to": 2008
+   },
+   {
+    "teamId": "fb-ac-milan",
+    "from": 2009,
+    "to": 2011
+   }
+  ],
+  "honours": [
+   {
+    "kind": "ballon-dor",
+    "year": 2005
+   },
+   {
+    "kind": "world-cup",
+    "year": 2002
+   },
+   {
+    "kind": "ucl",
+    "year": 2006,
+    "teamId": "fb-barcelona"
+   }
+  ],
+  "stats": {},
+  "extra": {}
+ },
+ {
+  "id": "fb-zlatan-ibrahimovic",
+  "name": "Zlatan Ibrahimović",
+  "aliases": [
+   "Zlatan"
+  ],
+  "fame": 95,
+  "nationality": [
+   "se"
+  ],
+  "born": "1981-10-03",
+  "positions": [
+   "FW"
+  ],
+  "number": 10,
+  "stints": [
+   {
+    "teamId": "fb-juventus",
+    "from": 2005,
+    "to": 2006
+   },
+   {
+    "teamId": "fb-barcelona",
+    "from": 2010,
+    "to": 2010
+   },
+   {
+    "teamId": "fb-ac-milan",
+    "from": 2011,
+    "to": 2012
+   },
+   {
+    "teamId": "fb-psg",
+    "from": 2013,
+    "to": 2016
+   },
+   {
+    "teamId": "fb-man-united",
+    "from": 2017,
+    "to": 2018
+   },
+   {
+    "teamId": "fb-ac-milan",
+    "from": 2020,
+    "to": 2023
+   }
+  ],
+  "honours": [],
+  "stats": {},
+  "extra": {}
+ },
+ {
+  "id": "fb-jadon-sancho",
+  "name": "Jadon Sancho",
+  "aliases": [],
+  "fame": 72,
+  "nationality": [
+   "gb-eng"
+  ],
+  "born": "2000-03-25",
+  "positions": [
+   "FW"
+  ],
+  "number": 7,
+  "stints": [
+   {
+    "teamId": "fb-dortmund",
+    "from": 2018,
+    "to": 2021
+   },
+   {
+    "teamId": "fb-man-united",
+    "from": 2022,
+    "to": 2024
+   },
+   {
+    "teamId": "fb-chelsea",
+    "from": 2025,
+    "to": 2025
+   }
+  ],
+  "honours": [],
+  "stats": {},
+  "extra": {}
+ },
+ {
+  "id": "fb-bixente-lizarazu",
+  "name": "Bixente Lizarazu",
+  "aliases": [],
+  "fame": 80,
+  "nationality": [
+   "fr"
+  ],
+  "born": "1969-12-09",
+  "positions": [
+   "DF"
+  ],
+  "number": 3,
+  "stints": [
+   {
+    "teamId": "fb-bordeaux",
+    "from": 1989,
+    "to": 1996
+   },
+   {
+    "teamId": "fb-bayern",
+    "from": 1998,
+    "to": 2004
+   }
+  ],
+  "honours": [
+   {
+    "kind": "world-cup",
+    "year": 1998
+   },
+   {
+    "kind": "euro",
+    "year": 2000
+   },
+   {
+    "kind": "ucl",
+    "year": 2001,
+    "teamId": "fb-bayern"
+   }
+  ],
+  "stats": {},
+  "extra": {}
+ }
+]

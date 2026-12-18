@@ -1,0 +1,98 @@
+/* Connections: 4×4 grid of raised name tiles, solved bands on top. Band colours are custom properties (light and dark);
+   every band also carries its level as text, so colour is never the only signal. No inline styles: the tile font size
+   is set with setVars(--conn-fs). */
+
+:root {
+  --conn-1: #f3cc45; /* level 1, easy: warm yellow */
+  --conn-2: #7fcf93; /* level 2: green */
+  --conn-3: #7aaef0; /* level 3: blue */
+  --conn-4: #b99af0; /* level 4, expert: purple */
+  --conn-ink: #1c2230; /* text on bands: contrast ≥ 6:1 on all four */
+}
+[data-theme="dark"] {
+  --conn-1: #e8bd2f;
+  --conn-2: #5fbf7b;
+  --conn-3: #6aa0ea;
+  --conn-4: #a983e6;
+  --conn-ink: #111722;
+}
+
+.conn-board { gap: var(--pb-s4); }
+.conn-bands { display: grid; gap: var(--pb-s2); }
+.conn-bands:empty { display: none; }
+
+/* ===== solved (and revealed) bands ===== */
+.conn-band {
+  --band: var(--conn-1);
+  display: grid; gap: 2px; justify-items: center; padding: var(--pb-s3) var(--pb-s4);
+  border-radius: var(--pb-r1); background: var(--band); color: var(--conn-ink); text-align: center;
+}
+.conn-band--1 { --band: var(--conn-1); }
+.conn-band--2 { --band: var(--conn-2); }
+.conn-band--3 { --band: var(--conn-3); }
+.conn-band--4 { --band: var(--conn-4); }
+.conn-band.is-new { animation: pop-in var(--pb-t-med) var(--pb-ease-out); }
+.conn-band__head { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: var(--pb-s2); }
+.conn-band__level {
+  --od-icon-size: 14px;
+  display: inline-flex; align-items: center; gap: 4px; min-height: 24px; padding: 0 var(--pb-s2);
+  border-radius: var(--pb-r-pill); background: rgba(255, 255, 255, .42); font-size: var(--pb-fs-xs); font-weight: 800;
+}
+.conn-band__tag { font-size: var(--pb-fs-xs); font-weight: 800; text-transform: uppercase; letter-spacing: .04em; }
+.conn-band__label { font-family: var(--pb-font-display); font-size: var(--pb-fs-md); font-weight: 800; line-height: 1.25; overflow-wrap: anywhere; }
+.conn-band__names { font-size: var(--pb-fs-sm); font-weight: 600; line-height: 1.35; overflow-wrap: anywhere; }
+/* a group the player did not find: outlined in its level colour on the page surface */
+.conn-band--missed { background: var(--pb-bg); color: var(--pb-text); box-shadow: var(--pb-inset-sm), inset 0 0 0 3px var(--band); }
+.conn-band--missed .conn-band__level { background: var(--pb-accent-soft); }
+.conn-band--compact { padding: var(--pb-s2) var(--pb-s3); }
+.conn-band--compact .conn-band__label { font-size: var(--pb-fs-sm); }
+
+/* ===== tiles ===== */
+.conn-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--pb-s2); }
+.conn-tile {
+  display: grid; place-items: center; min-height: 72px; min-width: 0; padding: var(--pb-s2) 6px;
+  border: 0; border-radius: var(--pb-r1); background: var(--pb-bg); color: var(--pb-text);
+  box-shadow: var(--pb-raise-sm); font-weight: 800; text-align: center; cursor: pointer;
+  transition: box-shadow var(--pb-t-fast) var(--pb-ease-out), color var(--pb-t-fast) var(--pb-ease-out);
+}
+.conn-tile:active:not(:disabled) { box-shadow: var(--pb-inset-sm); }
+.conn-tile[aria-pressed="true"] { box-shadow: var(--pb-inset); color: var(--pb-accent); }
+.conn-tile:disabled { cursor: default; }
+.conn-tile.is-shake { animation: shake .4s var(--pb-ease-out); }
+.conn-tile__name {
+  display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;
+  font-size: var(--conn-fs, 15px); line-height: 1.15; overflow-wrap: anywhere; hyphens: auto;
+}
+@media (hover: hover) { .conn-tile:hover:not(:disabled) { color: var(--pb-accent); } }
+
+/* ===== status, mistakes, actions ===== */
+.conn-status {
+  --od-icon-size: 18px;
+  display: flex; align-items: center; justify-content: center; gap: var(--pb-s2); min-height: 44px; margin: 0;
+  padding: var(--pb-s2) var(--pb-s3); border-radius: var(--pb-r1); box-shadow: var(--pb-inset-sm);
+  font-weight: 700; font-size: var(--pb-fs-sm); text-align: center;
+}
+.conn-status--ok { color: var(--pb-ok); }
+.conn-status--warn { color: var(--pb-warn); }
+.conn-status--bad { color: var(--pb-bad-text); }
+.conn-status--idle { color: var(--pb-mute); }
+.conn-meta { align-items: center; }
+.conn-meta__left { display: flex; flex-wrap: wrap; align-items: center; gap: var(--pb-s3); }
+.conn-dots { display: flex; gap: 6px; }
+.conn-dot { width: 14px; height: 14px; border-radius: 50%; background: var(--pb-accent); box-shadow: var(--pb-raise-sm); }
+.conn-dot--used { background: var(--pb-bg); box-shadow: var(--pb-inset-sm); }
+.conn-actions { display: flex; flex-wrap: wrap; gap: var(--pb-s2); justify-content: flex-end; }
+
+/* ===== result sheet summary ===== */
+.conn-summary { display: grid; gap: var(--pb-s2); }
+.conn-summary__title { font-size: var(--pb-fs-md); }
+
+/* ===== phones (360 px): four columns stay, tiles and text get smaller ===== */
+@media (max-width: 420px) {
+  .conn-grid { gap: 6px; }
+  .conn-tile { padding: var(--pb-s1) 4px; }
+  .conn-tile__name { font-size: calc(var(--conn-fs, 15px) * .9); -webkit-line-clamp: 3; }
+  .conn-band { padding: var(--pb-s2) var(--pb-s3); }
+  .conn-band__names { font-size: var(--pb-fs-xs); }
+  .conn-actions .btn { flex: 1 1 auto; padding: 0 var(--pb-s3); }
+}

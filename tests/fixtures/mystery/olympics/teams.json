@@ -1,0 +1,5 @@
+[
+ { "id": "oly-usa", "name": "United States", "short": "USA", "aliases": [], "country": "us", "city": "Washington", "lat": 38.9, "lng": -77.0, "colours": ["#B22234", "#FFFFFF"], "founded": 1896, "league": "oly", "group": "am", "active": true },
+ { "id": "oly-fra", "name": "France", "short": "FRA", "aliases": [], "country": "fr", "city": "Paris", "lat": 48.8, "lng": 2.3, "colours": ["#002395", "#FFFFFF"], "founded": 1896, "league": "oly", "group": "eu", "active": true },
+ { "id": "oly-jpn", "name": "Japan", "short": "JPN", "aliases": [], "country": "jp", "city": "Tokyo", "lat": 35.7, "lng": 139.7, "colours": ["#BC002D", "#FFFFFF"], "founded": 1912, "league": "oly", "group": "as", "active": true }
+]

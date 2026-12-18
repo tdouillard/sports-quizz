@@ -1,0 +1,153 @@
+[
+ {
+  "id": "nba-champions-80s",
+  "title": {
+   "en": "NBA champions (1980–1990)",
+   "fr": "Champions NBA (1980–1990)",
+   "de": "NBA-Meister (1980–1990)"
+  },
+  "headers": {
+   "en": [
+    "Year",
+    "Champion",
+    "Runner-up"
+   ],
+   "fr": [
+    "Année",
+    "Champion",
+    "Finaliste"
+   ],
+   "de": [
+    "Jahr",
+    "Meister",
+    "Finalist"
+   ]
+  },
+  "answerCol": 1,
+  "minutes": 3,
+  "rows": [
+   {
+    "cells": [
+     "1980",
+     "Los Angeles Lakers",
+     "Philadelphia 76ers"
+    ],
+    "accept": [
+     "Los Angeles Lakers",
+     "Lakers"
+    ]
+   },
+   {
+    "cells": [
+     "1981",
+     "Boston Celtics",
+     "Houston Rockets"
+    ],
+    "accept": [
+     "Boston Celtics",
+     "Celtics"
+    ]
+   },
+   {
+    "cells": [
+     "1982",
+     "Los Angeles Lakers",
+     "Philadelphia 76ers"
+    ],
+    "accept": [
+     "Los Angeles Lakers",
+     "Lakers"
+    ]
+   },
+   {
+    "cells": [
+     "1983",
+     "Philadelphia 76ers",
+     "Los Angeles Lakers"
+    ],
+    "accept": [
+     "Philadelphia 76ers",
+     "76ers",
+     "Sixers"
+    ]
+   },
+   {
+    "cells": [
+     "1984",
+     "Boston Celtics",
+     "Los Angeles Lakers"
+    ],
+    "accept": [
+     "Boston Celtics",
+     "Celtics"
+    ]
+   },
+   {
+    "cells": [
+     "1985",
+     "Los Angeles Lakers",
+     "Boston Celtics"
+    ],
+    "accept": [
+     "Los Angeles Lakers",
+     "Lakers"
+    ]
+   },
+   {
+    "cells": [
+     "1986",
+     "Boston Celtics",
+     "Houston Rockets"
+    ],
+    "accept": [
+     "Boston Celtics",
+     "Celtics"
+    ]
+   },
+   {
+    "cells": [
+     "1987",
+     "Los Angeles Lakers",
+     "Boston Celtics"
+    ],
+    "accept": [
+     "Los Angeles Lakers",
+     "Lakers"
+    ]
+   },
+   {
+    "cells": [
+     "1988",
+     "Los Angeles Lakers",
+     "Detroit Pistons"
+    ],
+    "accept": [
+     "Los Angeles Lakers",
+     "Lakers"
+    ]
+   },
+   {
+    "cells": [
+     "1989",
+     "Detroit Pistons",
+     "Los Angeles Lakers"
+    ],
+    "accept": [
+     "Detroit Pistons",
+     "Pistons"
+    ]
+   },
+   {
+    "cells": [
+     "1990",
+     "Detroit Pistons",
+     "Portland Trail Blazers"
+    ],
+    "accept": [
+     "Detroit Pistons",
+     "Pistons"
+    ]
+   }
+  ]
+ }
+]

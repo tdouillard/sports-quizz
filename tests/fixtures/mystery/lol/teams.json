@@ -1,0 +1,6 @@
+[
+ { "id": "lol-t1", "name": "T1", "short": "T1", "aliases": [], "country": "kr", "city": "Seoul", "colours": ["#E2012D", "#000000"], "founded": 2012, "league": "lck", "group": "kr", "active": true },
+ { "id": "lol-g2", "name": "G2 Esports", "short": "G2", "aliases": ["G2"], "country": "de", "city": "Berlin", "colours": ["#000000", "#FFFFFF"], "founded": 2014, "league": "lec", "group": "eu", "active": true },
+ { "id": "lol-fnc", "name": "Fnatic", "short": "FNC", "aliases": [], "country": "gb-eng", "city": "London", "colours": ["#FF5900", "#000000"], "founded": 2004, "league": "lec", "group": "eu", "active": true },
+ { "id": "lol-c9", "name": "Cloud9", "short": "C9", "aliases": [], "country": "us", "city": "Los Angeles", "colours": ["#00AEEF", "#FFFFFF"], "founded": 2013, "league": "lcs", "group": "na", "active": true }
+]

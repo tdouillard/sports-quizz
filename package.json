@@ -1,0 +1,17 @@
+{
+  "name": "daily-games",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Daily sports and esports quiz mini-games (NBA, football, Olympics, LoL). Static site, GitHub Pages, Pebble style.",
+  "scripts": {
+    "start": "node scripts/serve.js",
+    "pages": "node scripts/pages.js",
+    "maps": "node scripts/maps/build.js",
+    "flags": "node scripts/flags.js",
+    "puzzles": "node scripts/puzzles/logic-grid.js",
+    "test": "node --test \"tests/*.test.js\"",
+    "check:data": "node scripts/data/check.js"
+  },
+  "license": "MIT"
+}

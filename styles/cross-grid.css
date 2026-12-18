@@ -1,0 +1,99 @@
+/* Cross grid: 4×4 CSS grid (corner, 3 criteria headers, 3 rows of header + 3 cells). Pebble look from games.css;
+   tokens only, so light and dark both work. Dynamic values go through custom properties (no inline styles). */
+
+.cg-panel { gap: var(--pb-s4); }
+.cg-boardbox { min-width: 0; }
+
+.cg-board {
+  --cg-head: 148px;
+  display: grid;
+  grid-template-columns: var(--cg-head) repeat(3, minmax(0, 1fr));
+  grid-template-rows: auto repeat(3, minmax(92px, auto));
+  gap: var(--pb-s2);
+  align-items: stretch;
+}
+.cg-corner { min-width: 0; }
+
+/* criteria headers: raised cards */
+.cg-head {
+  display: grid; justify-items: center; align-content: center; gap: 6px;
+  min-width: 0; padding: var(--pb-s2); text-align: center;
+  font-size: var(--pb-fs-sm); font-weight: 700; line-height: 1.2;
+}
+.cg-head__label {
+  display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;
+  overflow-wrap: anywhere; max-width: 100%;
+}
+.cg-head__icon { --od-icon-size: 22px; color: var(--sport-tint, var(--pb-accent)); }
+.cg-head__tag { font-size: var(--pb-fs-sm); }
+.cg-flag { font-size: 26px; line-height: 1; }
+
+/* cells: sunken when empty, raised when filled (games.css .cell) */
+.cg-cell {
+  align-content: center; justify-items: center; gap: 2px; min-width: 0; min-height: 92px;
+  padding: var(--pb-s2); font-size: var(--pb-fs-sm); line-height: 1.25; color: var(--pb-text);
+  transition: box-shadow var(--pb-t-fast) var(--pb-ease-out), color var(--pb-t-fast) var(--pb-ease-out);
+}
+button.cg-cell { font-weight: 700; }
+.cg-cell:disabled { cursor: default; }
+.cg-cell--open:not(:disabled) { cursor: pointer; }
+@media (hover: hover) {
+  .cg-cell--open:hover:not(:disabled) { color: var(--pb-accent); box-shadow: var(--pb-inset), inset 0 0 0 2px var(--pb-accent-soft); }
+}
+.cg-cell--open:active:not(:disabled) { box-shadow: var(--pb-inset); }
+.cg-cell--win { box-shadow: var(--pb-raise-sm), inset 0 0 0 2px var(--pb-accent); color: var(--pb-accent); }
+.cg-cell__check { --od-icon-size: 14px; color: var(--pb-ok); }
+.cg-cell__name {
+  display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;
+  overflow-wrap: anywhere; max-width: 100%;
+}
+.cg-cell__rare { font-size: var(--pb-fs-xs); font-weight: 600; color: var(--pb-mute); }
+.cg-cell__plus { font-size: 20px; font-weight: 400; color: var(--pb-faint); line-height: 1; }
+.cg-cell__miss {
+  display: flex; align-items: center; justify-content: center; gap: 4px; max-width: 100%;
+  font-size: var(--pb-fs-xs); font-weight: 600; color: var(--pb-bad-text);
+  text-decoration: line-through; text-decoration-thickness: 1px; overflow-wrap: anywhere;
+}
+.cg-cell__miss [data-icon] { --od-icon-size: 12px; flex: none; text-decoration: none; }
+.cg-cell__reveal {
+  display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden;
+  font-size: var(--pb-fs-xs); font-weight: 600; color: var(--pb-mute); overflow-wrap: anywhere;
+}
+.cg-owner {
+  font-family: var(--pb-font-display); font-weight: 800; font-size: 20px; line-height: 1;
+  color: var(--pb-accent);
+}
+
+/* status line, guess sheet, summary */
+.cg-status { display: flex; align-items: center; gap: var(--pb-s2); min-height: 1.6em; font-size: var(--pb-fs-sm); font-weight: 700; color: var(--pb-mute); }
+.cg-status [data-icon] { --od-icon-size: 16px; flex: none; }
+.cg-status:has([data-icon="check"]) { color: var(--pb-ok); }
+.cg-status:has([data-icon="x"]) { color: var(--pb-bad-text); }
+.cg-dialog__cross { font-weight: 700; color: var(--pb-accent); }
+.cg-picked { font-size: var(--pb-fs-sm); color: var(--pb-mute); min-height: 1.5em; }
+.cg-dialog .search { min-width: 0; }
+.cg-summary { display: grid; justify-items: center; gap: var(--pb-s3); }
+.cg-summary__score { font-weight: 700; color: var(--pb-mute); }
+.cg-mini { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; width: min(180px, 100%); }
+.cg-mini__c {
+  --od-icon-size: 16px; aspect-ratio: 1; display: grid; place-items: center;
+  border-radius: var(--pb-r1); box-shadow: var(--pb-inset-sm);
+}
+.cg-mini__c--ok { color: var(--pb-ok); }
+.cg-mini__c--no { color: var(--pb-bad-text); }
+
+/* small screens: 360 px wide keeps every cell ≥ 80 px (page padding 12 px, no panel padding, 6 px gaps) */
+@media (max-width: 600px) {
+  .cg-board { gap: 6px; }
+}
+@media (max-width: 420px) {
+  .page--game { padding-inline: var(--pb-s3); }
+  .cg-panel { padding: 0; background: transparent; box-shadow: none; }
+  .cg-board { --cg-head: 74px; }
+  .cg-head { padding: 6px 4px; font-size: 12px; gap: 4px; }
+  .cg-cell { min-height: 92px; padding: 6px 4px; font-size: 13px; }
+  .cg-cell__name { font-size: 12.5px; }
+  .cg-cell__rare, .cg-cell__reveal, .cg-cell__miss { font-size: 10.5px; }
+  .cg-flag { font-size: 22px; }
+  .cg-head__icon { --od-icon-size: 18px; }
+}

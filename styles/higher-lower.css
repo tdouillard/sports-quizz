@@ -1,0 +1,71 @@
+/* "Higher or lower": a viewport holding a two-slot rail. Desktop: the rail is twice the viewport wide and slides
+   left by half its width when a guess is right. Phones: the cards are stacked and the new card just appears.
+   Pebble only: depth from tokens, states carry an icon as well as a colour. */
+
+.hl { display: grid; gap: var(--pb-s4); min-width: 0; }
+
+.hl-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--pb-s3) var(--pb-s4); padding: var(--pb-s4) var(--pb-s5); }
+.hl-title { font-size: clamp(18px, 4vw, 24px); overflow-wrap: anywhere; }
+.hl-counters { display: flex; gap: var(--pb-s4); flex-wrap: wrap; font-variant-numeric: tabular-nums; }
+
+/* viewport and rail: the view clips; the rail holds three slots (left, right, next) */
+.hl-view { overflow: hidden; min-width: 0; padding: var(--pb-s3); }
+.hl-rail { display: grid; grid-template-columns: minmax(0, 1fr); width: 100%; }
+.hl-slot { min-width: 0; padding: var(--pb-s2); }
+.hl-slot--spare { display: none; }
+.hl-slot .hl-card { height: 100%; }
+
+.hl-card {
+  position: relative; display: grid; justify-items: center; gap: var(--pb-s2); align-content: start;
+  padding: var(--pb-s5) var(--pb-s4); text-align: center; min-height: 100%;
+  animation: pop-in var(--pb-t-med) var(--pb-ease-out);
+}
+.hl-card.cell--ok { box-shadow: var(--pb-raise-sm), inset 0 0 0 2px var(--pb-ok); }
+.hl-card.cell--bad { box-shadow: var(--pb-raise-sm), inset 0 0 0 2px var(--pb-bad); }
+.hl-card .monogram--lg { width: 64px; height: 64px; font-size: 18px; border-radius: 16px; }
+.hl-name { font-size: clamp(18px, 4.5vw, 22px); overflow-wrap: anywhere; }
+.hl-meta { color: var(--pb-mute); font-size: var(--pb-fs-sm); font-weight: 700; overflow-wrap: anywhere; }
+.hl-stat {
+  display: grid; justify-items: center; gap: 2px; min-width: 150px; margin-top: var(--pb-s2);
+  padding: var(--pb-s3) var(--pb-s4); border-radius: var(--pb-r1); background: var(--pb-bg); box-shadow: var(--pb-inset);
+}
+.hl-value {
+  font-family: var(--pb-font-display); font-weight: 800; font-size: clamp(32px, 9vw, 40px); line-height: 1.1;
+  color: var(--sport-tint, var(--pb-accent)); font-variant-numeric: tabular-nums;
+}
+.hl-value--hidden { color: var(--pb-faint); }
+.hl-unit { font-size: var(--pb-fs-sm); color: var(--pb-mute); font-weight: 700; }
+
+/* buttons and feedback */
+.hl-actions { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--pb-s3); }
+.hl-btn { --od-icon-size: 22px; min-height: 56px; font-size: var(--pb-fs-md); }
+.hl-btn[aria-disabled="true"] { opacity: .5; cursor: default; box-shadow: var(--pb-raise-sm); }
+.hl-btn:not([aria-disabled="true"]):active { box-shadow: var(--pb-inset); }
+.hl-feedback { display: flex; align-items: center; justify-content: center; gap: var(--pb-s2); min-height: 28px; font-weight: 700; color: var(--pb-mute); text-align: center; }
+.hl-feedback__icon { --od-icon-size: 20px; }
+.hl-feedback:has([data-icon="check"]) { color: var(--pb-ok); }
+.hl-feedback:has([data-icon="x"]) { color: var(--pb-bad-text); }
+
+.hl-summary { display: grid; gap: var(--pb-s2); }
+.hl-summary__line { font-weight: 700; }
+
+/* phones: stacked cards, no slide */
+@media (max-width: 599px) {
+  .hl-actions { gap: var(--pb-s2); }
+  .hl-stat { min-width: 0; width: 100%; }
+  .hl-slot { padding: var(--pb-s1) 0; }
+  .hl-card { padding: var(--pb-s4); grid-template-columns: auto 1fr; justify-items: start; text-align: left; align-items: center; }
+  .hl-card .monogram--lg { grid-row: span 2; width: 52px; height: 52px; font-size: 15px; }
+  .hl-stat { grid-column: 1 / -1; justify-items: start; }
+  .hl-value { font-size: 30px; }
+}
+
+/* desktop: the rail is 1.5 × the viewport with three columns of half the viewport each. Shifting by one column
+   (1/3 of the rail) moves the right card to the left and brings the next card into the right column. */
+@media (min-width: 600px) {
+  .hl-rail { width: 150%; grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .hl-rail--shift { transform: translateX(calc(-100% / 3)); transition: transform 450ms var(--pb-ease-out); }
+  .hl-slot { padding: var(--pb-s2) var(--pb-s4); }
+  .hl-slot--spare { display: block; }
+  .hl-card { min-height: 0; }
+}

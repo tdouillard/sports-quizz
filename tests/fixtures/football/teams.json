@@ -1,0 +1,302 @@
+[
+ {
+  "id": "fb-real-madrid",
+  "name": "Real Madrid",
+  "short": "RMA",
+  "aliases": [
+   "Real"
+  ],
+  "country": "es",
+  "city": "Madrid",
+  "lat": 40.453,
+  "lng": -3.688,
+  "colours": [
+   "#FFFFFF",
+   "#00529F"
+  ],
+  "founded": 1902,
+  "league": "esp",
+  "group": "es",
+  "active": true
+ },
+ {
+  "id": "fb-barcelona",
+  "name": "FC Barcelona",
+  "short": "BAR",
+  "aliases": [
+   "Barcelona",
+   "Barça",
+   "Barca"
+  ],
+  "country": "es",
+  "city": "Barcelona",
+  "lat": 41.381,
+  "lng": 2.123,
+  "colours": [
+   "#A50044",
+   "#FFFFFF"
+  ],
+  "founded": 1899,
+  "league": "esp",
+  "group": "es",
+  "active": true
+ },
+ {
+  "id": "fb-juventus",
+  "name": "Juventus",
+  "short": "JUV",
+  "aliases": [
+   "Juve"
+  ],
+  "country": "it",
+  "city": "Turin",
+  "lat": 45.11,
+  "lng": 7.641,
+  "colours": [
+   "#000000",
+   "#FFFFFF"
+  ],
+  "founded": 1897,
+  "league": "ita",
+  "group": "it",
+  "active": true
+ },
+ {
+  "id": "fb-ac-milan",
+  "name": "AC Milan",
+  "short": "MIL",
+  "aliases": [
+   "Milan"
+  ],
+  "country": "it",
+  "city": "Milan",
+  "lat": 45.478,
+  "lng": 9.124,
+  "colours": [
+   "#FB090B",
+   "#000000"
+  ],
+  "founded": 1899,
+  "league": "ita",
+  "group": "it",
+  "active": true
+ },
+ {
+  "id": "fb-bordeaux",
+  "name": "Girondins de Bordeaux",
+  "short": "BOR",
+  "aliases": [
+   "Bordeaux"
+  ],
+  "country": "fr",
+  "city": "Bordeaux",
+  "lat": 44.897,
+  "lng": -0.561,
+  "colours": [
+   "#0A1A3F",
+   "#FFFFFF"
+  ],
+  "founded": 1881,
+  "league": "fra",
+  "group": "fr",
+  "active": true
+ },
+ {
+  "id": "fb-cannes",
+  "name": "AS Cannes",
+  "short": "CAN",
+  "aliases": [
+   "Cannes"
+  ],
+  "country": "fr",
+  "city": "Cannes",
+  "lat": 43.552,
+  "lng": 7.017,
+  "colours": [
+   "#C8102E",
+   "#FFFFFF"
+  ],
+  "founded": 1902,
+  "league": "fra",
+  "group": "fr",
+  "active": true
+ },
+ {
+  "id": "fb-psg",
+  "name": "Paris Saint-Germain",
+  "short": "PSG",
+  "aliases": [
+   "PSG",
+   "Paris SG"
+  ],
+  "country": "fr",
+  "city": "Paris",
+  "lat": 48.841,
+  "lng": 2.253,
+  "colours": [
+   "#004170",
+   "#FFFFFF"
+  ],
+  "founded": 1970,
+  "league": "fra",
+  "group": "fr",
+  "active": true
+ },
+ {
+  "id": "fb-monaco",
+  "name": "AS Monaco",
+  "short": "MON",
+  "aliases": [
+   "Monaco"
+  ],
+  "country": "mc",
+  "city": "Monaco",
+  "lat": 43.727,
+  "lng": 7.415,
+  "colours": [
+   "#E51B22",
+   "#FFFFFF"
+  ],
+  "founded": 1924,
+  "league": "fra",
+  "group": "fr",
+  "active": true
+ },
+ {
+  "id": "fb-man-united",
+  "name": "Manchester United",
+  "short": "MUN",
+  "aliases": [
+   "Man United",
+   "Man Utd"
+  ],
+  "country": "gb-eng",
+  "city": "Manchester",
+  "lat": 53.463,
+  "lng": -2.291,
+  "colours": [
+   "#DA291C",
+   "#FFFFFF"
+  ],
+  "founded": 1878,
+  "league": "eng",
+  "group": "gb-eng",
+  "active": true
+ },
+ {
+  "id": "fb-chelsea",
+  "name": "Chelsea",
+  "short": "CHE",
+  "aliases": [],
+  "country": "gb-eng",
+  "city": "London",
+  "lat": 51.482,
+  "lng": -0.191,
+  "colours": [
+   "#034694",
+   "#FFFFFF"
+  ],
+  "founded": 1905,
+  "league": "eng",
+  "group": "gb-eng",
+  "active": true
+ },
+ {
+  "id": "fb-bayern",
+  "name": "Bayern Munich",
+  "short": "FCB",
+  "aliases": [
+   "Bayern",
+   "Bayern München"
+  ],
+  "country": "de",
+  "city": "Munich",
+  "lat": 48.219,
+  "lng": 11.625,
+  "colours": [
+   "#DC052D",
+   "#FFFFFF"
+  ],
+  "founded": 1900,
+  "league": "ger",
+  "group": "de",
+  "active": true
+ },
+ {
+  "id": "fb-dortmund",
+  "name": "Borussia Dortmund",
+  "short": "BVB",
+  "aliases": [
+   "Dortmund",
+   "BVB"
+  ],
+  "country": "de",
+  "city": "Dortmund",
+  "lat": 51.493,
+  "lng": 7.452,
+  "colours": [
+   "#FDE100",
+   "#000000"
+  ],
+  "founded": 1909,
+  "league": "ger",
+  "group": "de",
+  "active": true
+ },
+ {
+  "id": "fb-sporting",
+  "name": "Sporting CP",
+  "short": "SCP",
+  "aliases": [
+   "Sporting Lisbon"
+  ],
+  "country": "pt",
+  "city": "Lisbon",
+  "lat": 38.761,
+  "lng": -9.161,
+  "colours": [
+   "#008057",
+   "#FFFFFF"
+  ],
+  "founded": 1906,
+  "league": "other",
+  "group": "pt",
+  "active": true
+ },
+ {
+  "id": "fb-al-nassr",
+  "name": "Al Nassr",
+  "short": "NAS",
+  "aliases": [],
+  "country": "sa",
+  "city": "Riyadh",
+  "lat": 24.789,
+  "lng": 46.64,
+  "colours": [
+   "#1C2C5B",
+   "#FFD100"
+  ],
+  "founded": 1955,
+  "league": "other",
+  "group": "sa",
+  "active": true
+ },
+ {
+  "id": "fb-inter-miami",
+  "name": "Inter Miami",
+  "short": "MIA",
+  "aliases": [],
+  "country": "us",
+  "city": "Fort Lauderdale",
+  "lat": 26.193,
+  "lng": -80.161,
+  "colours": [
+   "#231F20",
+   "#F7B5CD"
+  ],
+  "founded": 2018,
+  "league": "other",
+  "group": "us",
+  "active": true
+ }
+]

@@ -1,0 +1,329 @@
+[
+ {
+  "id": "nba-lal",
+  "name": "Los Angeles Lakers",
+  "short": "LAL",
+  "aliases": [
+   "Lakers",
+   "Minneapolis Lakers"
+  ],
+  "country": "us",
+  "city": "Los Angeles",
+  "lat": 34.043,
+  "lng": -118.267,
+  "colours": [
+   "#552583",
+   "#FDB927"
+  ],
+  "founded": 1947,
+  "league": "nba",
+  "group": "west",
+  "active": true,
+  "division": "pacific",
+  "tags": [
+   "california"
+  ],
+  "history": [
+   {
+    "name": "Minneapolis Lakers",
+    "city": "Minneapolis",
+    "lat": 44.98,
+    "lng": -93.27,
+    "from": 1948,
+    "to": 1960
+   }
+  ]
+ },
+ {
+  "id": "nba-bos",
+  "name": "Boston Celtics",
+  "short": "BOS",
+  "aliases": [
+   "Celtics"
+  ],
+  "country": "us",
+  "city": "Boston",
+  "lat": 42.366,
+  "lng": -71.062,
+  "colours": [
+   "#007A33",
+   "#FFFFFF"
+  ],
+  "founded": 1946,
+  "league": "nba",
+  "group": "east",
+  "active": true,
+  "division": "atlantic"
+ },
+ {
+  "id": "nba-chi",
+  "name": "Chicago Bulls",
+  "short": "CHI",
+  "aliases": [
+   "Bulls"
+  ],
+  "country": "us",
+  "city": "Chicago",
+  "lat": 41.881,
+  "lng": -87.674,
+  "colours": [
+   "#CE1141",
+   "#FFFFFF"
+  ],
+  "founded": 1966,
+  "league": "nba",
+  "group": "east",
+  "active": true,
+  "division": "central",
+  "tags": [
+   "mascot-animal"
+  ]
+ },
+ {
+  "id": "nba-mia",
+  "name": "Miami Heat",
+  "short": "MIA",
+  "aliases": [
+   "Heat"
+  ],
+  "country": "us",
+  "city": "Miami",
+  "lat": 25.781,
+  "lng": -80.188,
+  "colours": [
+   "#98002E",
+   "#FFFFFF"
+  ],
+  "founded": 1988,
+  "league": "nba",
+  "group": "east",
+  "active": true,
+  "division": "southeast"
+ },
+ {
+  "id": "nba-gsw",
+  "name": "Golden State Warriors",
+  "short": "GSW",
+  "aliases": [
+   "Warriors",
+   "Philadelphia Warriors",
+   "San Francisco Warriors"
+  ],
+  "country": "us",
+  "city": "San Francisco",
+  "lat": 37.768,
+  "lng": -122.388,
+  "colours": [
+   "#1D428A",
+   "#FFC72C"
+  ],
+  "founded": 1946,
+  "league": "nba",
+  "group": "west",
+  "active": true,
+  "division": "pacific",
+  "tags": [
+   "california"
+  ]
+ },
+ {
+  "id": "nba-cle",
+  "name": "Cleveland Cavaliers",
+  "short": "CLE",
+  "aliases": [
+   "Cavaliers",
+   "Cavs"
+  ],
+  "country": "us",
+  "city": "Cleveland",
+  "lat": 41.496,
+  "lng": -81.688,
+  "colours": [
+   "#860038",
+   "#FDBB30"
+  ],
+  "founded": 1970,
+  "league": "nba",
+  "group": "east",
+  "active": true,
+  "division": "central"
+ },
+ {
+  "id": "nba-sas",
+  "name": "San Antonio Spurs",
+  "short": "SAS",
+  "aliases": [
+   "Spurs"
+  ],
+  "country": "us",
+  "city": "San Antonio",
+  "lat": 29.427,
+  "lng": -98.437,
+  "colours": [
+   "#000000",
+   "#C4CED4"
+  ],
+  "founded": 1967,
+  "league": "nba",
+  "group": "west",
+  "active": true,
+  "division": "southwest",
+  "tags": [
+   "texas"
+  ]
+ },
+ {
+  "id": "nba-nyk",
+  "name": "New York Knicks",
+  "short": "NYK",
+  "aliases": [
+   "Knicks"
+  ],
+  "country": "us",
+  "city": "New York",
+  "lat": 40.751,
+  "lng": -73.993,
+  "colours": [
+   "#006BB6",
+   "#FFFFFF"
+  ],
+  "founded": 1946,
+  "league": "nba",
+  "group": "east",
+  "active": true,
+  "division": "atlantic"
+ },
+ {
+  "id": "nba-orl",
+  "name": "Orlando Magic",
+  "short": "ORL",
+  "aliases": [
+   "Magic"
+  ],
+  "country": "us",
+  "city": "Orlando",
+  "lat": 28.539,
+  "lng": -81.384,
+  "colours": [
+   "#0077C0",
+   "#FFFFFF"
+  ],
+  "founded": 1989,
+  "league": "nba",
+  "group": "east",
+  "active": true,
+  "division": "southeast"
+ },
+ {
+  "id": "nba-phx",
+  "name": "Phoenix Suns",
+  "short": "PHX",
+  "aliases": [
+   "Suns"
+  ],
+  "country": "us",
+  "city": "Phoenix",
+  "lat": 33.446,
+  "lng": -112.071,
+  "colours": [
+   "#1D1160",
+   "#E56020"
+  ],
+  "founded": 1968,
+  "league": "nba",
+  "group": "west",
+  "active": true,
+  "division": "pacific"
+ },
+ {
+  "id": "nba-was",
+  "name": "Washington Wizards",
+  "short": "WAS",
+  "aliases": [
+   "Wizards",
+   "Washington Bullets"
+  ],
+  "country": "us",
+  "city": "Washington",
+  "lat": 38.898,
+  "lng": -77.021,
+  "colours": [
+   "#002B5C",
+   "#FFFFFF"
+  ],
+  "founded": 1961,
+  "league": "nba",
+  "group": "east",
+  "active": true,
+  "division": "southeast"
+ },
+ {
+  "id": "nba-dal",
+  "name": "Dallas Mavericks",
+  "short": "DAL",
+  "aliases": [
+   "Mavericks",
+   "Mavs"
+  ],
+  "country": "us",
+  "city": "Dallas",
+  "lat": 32.79,
+  "lng": -96.81,
+  "colours": [
+   "#00538C",
+   "#FFFFFF"
+  ],
+  "founded": 1980,
+  "league": "nba",
+  "group": "west",
+  "active": true,
+  "division": "southwest",
+  "tags": [
+   "texas"
+  ]
+ },
+ {
+  "id": "nba-det",
+  "name": "Detroit Pistons",
+  "short": "DET",
+  "aliases": [
+   "Pistons",
+   "Fort Wayne Pistons"
+  ],
+  "country": "us",
+  "city": "Detroit",
+  "lat": 42.341,
+  "lng": -83.055,
+  "colours": [
+   "#C8102E",
+   "#FFFFFF"
+  ],
+  "founded": 1941,
+  "league": "nba",
+  "group": "east",
+  "active": true,
+  "division": "central"
+ },
+ {
+  "id": "nba-cha",
+  "name": "Charlotte Hornets",
+  "short": "CHA",
+  "aliases": [
+   "Hornets",
+   "Bobcats"
+  ],
+  "country": "us",
+  "city": "Charlotte",
+  "lat": 35.225,
+  "lng": -80.839,
+  "colours": [
+   "#1D1160",
+   "#00788C"
+  ],
+  "founded": 1988,
+  "league": "nba",
+  "group": "east",
+  "active": true,
+  "division": "southeast"
+ }
+]

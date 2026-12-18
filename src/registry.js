@@ -1,0 +1,55 @@
+/* Sports and games. The home page and the shell read this file; each game lives in src/games/<id>/. */
+
+export const SPORTS = [
+  { id: 'nba', icon: 'basketball', name: { en: 'NBA', fr: 'NBA', de: 'NBA' } },
+  { id: 'football', icon: 'ball', name: { en: 'Football', fr: 'Football', de: 'Fußball' } },
+  { id: 'olympics', icon: 'medal', name: { en: 'Olympics', fr: 'JO', de: 'Olympia' } },
+  { id: 'lol', icon: 'gamepad', name: { en: 'LoL Esports', fr: 'LoL Esport', de: 'LoL E-Sport' } },
+];
+
+/* cadence: 'daily' (new puzzle every UTC day) or 'weekly' (logic grid). Every game also has a practice mode. */
+export const GAMES = [
+  {
+    id: 'mystery', icon: 'quiz', cadence: 'daily', sports: ['nba', 'football', 'olympics', 'lol'],
+    name: { en: 'Mystery player', fr: 'Joueur mystère', de: 'Geheimer Spieler' },
+    desc: { en: 'Guess the player: each guess shows which details match.', fr: 'Trouvez le joueur : chaque essai montre ce qui correspond.', de: 'Errate den Spieler: jeder Versuch zeigt, was passt.' },
+  },
+  {
+    id: 'cross-grid', icon: 'crossword', cadence: 'daily', sports: ['nba', 'football', 'olympics', 'lol'],
+    name: { en: 'Cross grid', fr: 'Grille croisée', de: 'Kreuzgitter' },
+    desc: { en: 'Name a player who fits both the row and the column.', fr: 'Un joueur qui correspond à la ligne et à la colonne.', de: 'Ein Spieler, der zu Zeile und Spalte passt.' },
+  },
+  {
+    id: 'fill-list', icon: 'list', cadence: 'daily', sports: ['nba', 'football', 'olympics', 'lol'],
+    name: { en: 'Fill the list', fr: 'Complétez la liste', de: 'Liste füllen' },
+    desc: { en: 'Champions, winners, hosts: name them all before time runs out.', fr: 'Champions, vainqueurs, hôtes : tous avant la fin du temps.', de: 'Meister, Sieger, Gastgeber: alle, bevor die Zeit abläuft.' },
+  },
+  {
+    id: 'career-map', icon: 'map', cadence: 'daily', sports: ['nba', 'football', 'olympics', 'lol'],
+    name: { en: 'Career map', fr: 'Carte de carrière', de: 'Karriere-Karte' },
+    desc: { en: 'Follow the arrows on the map and name the player.', fr: 'Suivez les flèches sur la carte et trouvez le joueur.', de: 'Folge den Pfeilen auf der Karte und nenne den Spieler.' },
+  },
+  {
+    id: 'logic-grid', icon: 'puzzle', cadence: 'weekly', sports: ['nba', 'football', 'olympics', 'lol'],
+    name: { en: 'Logic grid', fr: 'Grille logique', de: 'Logikgitter' },
+    desc: { en: 'Every tile is a clue: place all the teams in the grid.', fr: 'Chaque case est un indice : placez toutes les équipes.', de: 'Jedes Feld ist ein Hinweis: platziere alle Teams.' },
+  },
+  {
+    id: 'league-pick', icon: 'shuffle', cadence: 'daily', sports: ['nba', 'football', 'olympics', 'lol'],
+    name: { en: 'Which one?', fr: 'Lequel ?', de: 'Welche?' },
+    desc: { en: '10 quick rounds: pick the right league, conference, country or region.', fr: '10 manches rapides : la bonne ligue, conférence, pays ou région.', de: '10 schnelle Runden: die richtige Liga, Conference, Land oder Region.' },
+  },
+  {
+    id: 'higher-lower', icon: 'up', cadence: 'daily', sports: ['nba', 'football', 'olympics', 'lol'],
+    name: { en: 'Higher or lower', fr: 'Plus ou moins', de: 'Höher oder tiefer' },
+    desc: { en: 'Who has more? Keep the streak going.', fr: 'Qui en a le plus ? Gardez la série.', de: 'Wer hat mehr? Halte die Serie.' },
+  },
+  {
+    id: 'connections', icon: 'link', cadence: 'daily', sports: ['nba', 'football', 'olympics', 'lol'],
+    name: { en: 'Connections', fr: 'Connexions', de: 'Verbindungen' },
+    desc: { en: 'Sort 16 names into 4 hidden groups.', fr: 'Classez 16 noms en 4 groupes cachés.', de: 'Ordne 16 Namen in 4 versteckte Gruppen.' },
+  },
+];
+
+export const gameById = (id) => GAMES.find((g) => g.id === id);
+export const sportById = (id) => SPORTS.find((s) => s.id === id);
