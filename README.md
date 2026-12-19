@@ -1,5 +1,7 @@
 # Daily Games: sports and esports quiz mini-games
 
+[![Hub](https://img.shields.io/badge/listed%20on-Hub-5b6cff)](https://hub.tdouillard.fr/)
+
 Daily and practice quiz games about the **NBA**, **football** (Premier League, LaLiga, Serie A, Bundesliga, Ligue 1),
 the **Olympic Games** and **League of Legends esports**, every era from the start of each sport.
 Static site (HTML, CSS, ES modules; no build step, no framework) on GitHub Pages, in the style of the Hub (Pebble).
