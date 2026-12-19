@@ -5,13 +5,15 @@ import { join } from 'node:path';
 import { CACHE, OUT, wikitext } from './lib.mjs';
 import { LEAGUES, WIKI_PAGES } from './collect.mjs';
 import { CLUB_TABLE, clubEntry, norm } from './clubs-table.mjs';
+import { applyLeagueTitles } from './league-titles.mjs';
 import {
   championRowsFrom, uclRowsFrom, ballonRowsFrom, finalsRowsFrom, clubAccept, CHAMP_LISTS, CHAMP_HEAD, fifaNames,
 } from './lists-build.mjs';
 
 const log = (...a) => console.error(...a);
 // players.json must stay under 3 MiB: about 600 bytes per player, so ~4850 players after the score cut.
-const MAX_PLAYERS = Number(process.env.FB_MAX ?? 4850);
+// 3 MiB limit (check.js): the league-title honours from league-titles.mjs add ~380 KB, so the cut moved from 4850 to 4400.
+const MAX_PLAYERS = Number(process.env.FB_MAX ?? 4400);
 const TODAY = '2026-12-18';
 const snap = JSON.parse(readFileSync(join(CACHE, 'snapshot.json'), 'utf8'));
 const { base, positions, awards, careers, clubRows, labelMap, iso } = snap;
@@ -557,8 +559,12 @@ for (const p of playersOut) for (const h of p.honours ?? []) if (h.teamId) usedT
 const teamsFinal = [...teamsOut.values()].filter((t) => usedTeams.has(t.id)).sort((a, b) => a.id.localeCompare(b.id));
 
 mkdirSync(OUT, { recursive: true });
-writeFileSync(join(OUT, 'teams.json'), JSON.stringify(teamsFinal));
-writeFileSync(join(OUT, 'players.json'), JSON.stringify(playersOut));
+// FB_LISTS_ONLY=1: write lists.json only (teams.json / players.json stay as they are on disk; the league-title
+// step below then re-derives the honours from the new lists, using the players.json already on disk).
+if (!process.env.FB_LISTS_ONLY) {
+  writeFileSync(join(OUT, 'teams.json'), JSON.stringify(teamsFinal));
+  writeFileSync(join(OUT, 'players.json'), JSON.stringify(playersOut));
+}
 writeFileSync(join(OUT, 'lists.json'), JSON.stringify(lists));
 
 log(`teams ${teamsFinal.length}, players ${playersOut.length}, lists ${lists.length} (rows ${lists.reduce((s, l) => s + l.rows.length, 0)})`);
@@ -580,3 +586,7 @@ try {
 } catch (e) { log('before/after comparison unavailable:', e.message); }
 log(`players with honours: ${playersOut.filter((p) => p.honours?.length).length}, by kind: ${JSON.stringify(Object.fromEntries(['world-cup', 'euro', 'ucl', 'ballon-dor', 'golden-boot', 'league-title'].map((k) => [k, playersOut.filter((p) => p.honours?.some((h) => h.kind === k)).length])))}`);
 log(`players dropped (no stint in top-5 league or no stint) ${nostint}`);
+
+// ---- post-step: league titles from the champion lists (squad membership, see league-titles.mjs) ----------
+const lt = applyLeagueTitles(OUT);
+log(`league-title honours: ${lt.report.added} derived from ${lt.report.resolved}/${lt.report.rows} champion rows; ${lt.report.unresolved.length} rows without a pool club, ${lt.report.ambiguous.length} ambiguous`);

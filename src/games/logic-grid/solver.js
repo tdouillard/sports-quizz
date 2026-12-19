@@ -3,7 +3,8 @@
    Constraint kinds (see clues.js):
      { type: 'un',   t, allow: Uint8Array(N) }          team t may only sit in cells where allow[c] = 1
      { type: 'bin',  a, b, tab: Uint8Array(N*N) }        tab[ca*N + cb] = 1 when a in ca and b in cb is fine
-     { type: 'lazy', teams, check(assign) }              checked after each placement; assign[t] = cell or -1 */
+     { type: 'lazy', teams, check(assign) }              checked after each placement; assign[t] = cell or -1
+   Deduction (propagate, deduce) only uses 'un' and 'bin': what a player can prove by simple reasoning. */
 
 const BUDGET = { budget: true };
 
@@ -114,10 +115,10 @@ export function enumerate(p, { limit = 2, budget = 200000, keep = false } = {}) 
 export const countSolutions = (p, opts) => enumerate(p, opts).count;
 
 /**
- * Cheap propagation (singletons + arc consistency on binary constraints) used to score candidate clues:
- * returns the total number of remaining (team, cell) options, lower = more pruning. -1 on contradiction.
+ * Deduction: singletons (a team with one cell, a cell with one team) + arc consistency on binary constraints.
+ * Returns the reduced domain (team × cell), or null on contradiction.
  */
-export function propagatedSize(p, dom0 = p.dom) {
+export function propagate(p, dom0 = p.dom) {
   const { N } = p;
   const dom = dom0.slice();
   for (let iter = 0; iter < 30; iter++) {
@@ -125,7 +126,7 @@ export function propagatedSize(p, dom0 = p.dom) {
     for (let t = 0; t < N; t++) {
       let cnt = 0, only = -1;
       for (let c = 0; c < N; c++) if (dom[t * N + c]) { cnt++; only = c; }
-      if (cnt === 0) return -1;
+      if (cnt === 0) return null;
       if (cnt === 1) {
         for (let u = 0; u < N; u++) if (u !== t && dom[u * N + only]) { dom[u * N + only] = 0; changed = true; }
       }
@@ -133,7 +134,7 @@ export function propagatedSize(p, dom0 = p.dom) {
     for (let c = 0; c < N; c++) {
       let cnt = 0, only = -1;
       for (let t = 0; t < N; t++) if (dom[t * N + c]) { cnt++; only = t; }
-      if (cnt === 0) return -1;
+      if (cnt === 0) return null;
       if (cnt === 1) {
         for (let c2 = 0; c2 < N; c2++) if (c2 !== c && dom[only * N + c2]) { dom[only * N + c2] = 0; changed = true; }
       }
@@ -150,7 +151,42 @@ export function propagatedSize(p, dom0 = p.dom) {
     }
     if (!changed) break;
   }
+  return dom;
+}
+
+/** Total number of remaining (team, cell) options after propagate(); lower = more pruning. -1 on contradiction. */
+export function propagatedSize(p, dom0 = p.dom) {
+  const dom = propagate(p, dom0);
+  if (!dom) return -1;
   let total = 0;
   for (let i = 0; i < dom.length; i++) total += dom[i];
   return total;
+}
+
+/**
+ * What a player can prove from known cells: `reveal` maps team → cell (those teams sit there for sure). Fixes them,
+ * propagates, and returns { pins: Map(team → cell) of the other teams that now have a single cell, size } where size
+ * is the remaining number of (team, cell) options. Returns null on contradiction.
+ */
+export function deduce(p, reveal) {
+  const { N } = p;
+  const dom = p.dom.slice();
+  for (const [t, c] of reveal) {
+    if (!dom[t * N + c]) return null;
+    for (let k = 0; k < N; k++) dom[t * N + k] = 0;
+    dom[t * N + c] = 1;
+    for (let u = 0; u < N; u++) if (u !== t) dom[u * N + c] = 0;
+  }
+  const d = propagate(p, dom);
+  if (!d) return null;
+  const pins = new Map();
+  let size = 0;
+  for (let t = 0; t < N; t++) {
+    let cnt = 0, only = -1;
+    for (let c = 0; c < N; c++) if (d[t * N + c]) { cnt++; only = c; }
+    if (cnt === 0) return null;
+    size += cnt;
+    if (cnt === 1 && !reveal.has(t)) pins.set(t, only);
+  }
+  return { pins, size };
 }

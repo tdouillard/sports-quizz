@@ -32,7 +32,7 @@ export const GAMES = [
   {
     id: 'logic-grid', icon: 'puzzle', cadence: 'weekly', sports: ['nba', 'football', 'olympics', 'lol'],
     name: { en: 'Logic grid', fr: 'Grille logique', de: 'Logikgitter' },
-    desc: { en: 'Every tile is a clue: place all the teams in the grid.', fr: 'Chaque case est un indice : placez toutes les équipes.', de: 'Jedes Feld ist ein Hinweis: platziere alle Teams.' },
+    desc: { en: 'Follow the hints from cell to cell to find every team in the grid.', fr: 'Suivez les indices de case en case pour trouver toutes les équipes de la grille.', de: 'Folge den Hinweisen von Feld zu Feld und finde alle Teams im Gitter.' },
   },
   {
     id: 'league-pick', icon: 'shuffle', cadence: 'daily', sports: ['nba', 'football', 'olympics', 'lol'],

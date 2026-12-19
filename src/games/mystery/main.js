@@ -1,18 +1,19 @@
-/* Mystery player: guess the hidden player in 8 tries. Each guess fills a row of attribute cells
-   (green exact, yellow close, grey no match; numeric cells add an up/down arrow). Entry point: bootGame. */
+/* Mystery player: guess the hidden player, with no limit on guesses. Each guess fills a row of attribute cells
+   (green exact, yellow close, grey no match; numeric cells add an up/down arrow). Up to 3 hints reveal one
+   attribute the player has not matched yet. The game ends on a win or when the player gives up. Entry point: bootGame. */
 
 import { bootGame } from '../../ui/shell.js';
 import { el, setVars } from '../../ui/dom.js';
 import { createSearch } from '../../ui/search.js';
 import { teamBadge, flag } from '../../ui/badge.js';
 import { toast } from '../../ui/toast.js';
-import { t, tx } from '../../engine/i18n.js';
+import { t, tx, getLang } from '../../engine/i18n.js';
 import { loadSport } from '../../engine/data.js';
 import { loadProgress, saveProgress } from '../../engine/storage.js';
 import { sportById } from '../../registry.js';
 import { paintIcons } from '../../icons.js';
 import { attributesFor, lastTeamId } from './attributes.js';
-import { MAX_GUESSES, HINT_AFTER, pickAnswer, evaluateGuess, isWin, hintFor, buildResult } from './logic.js';
+import { MAX_HINTS, pickAnswer, evaluateGuess, isWin, hintFor, foundKeys, buildResult } from './logic.js';
 import './strings.js';
 
 /* ---------- DOM helpers ---------- */
@@ -73,6 +74,9 @@ function summaryNode(answer, data) {
     })));
 }
 
+/** "1 guess" / "n guesses" in the current language (plural category from Intl, so fr counts 0 and 1 as singular). */
+const countText = (n) => t(`mystery.count.${new Intl.PluralRules(getLang()).select(n)}`, { n });
+
 /* ---------- game ---------- */
 
 bootGame({
@@ -84,16 +88,23 @@ bootGame({
     const answer = pickAnswer(data, ctx.rng, ctx.mode);
     const sportName = tx(sportById(ctx.sport)?.name);
     const persist = ctx.mode === 'daily';
+    const keys = new Set(attrs.map((a) => a.key));
 
-    // progress: { answer, guesses, hinted, over, won }; ignored when the data changed (other answer)
-    let state = { answer: answer.id, guesses: [], hinted: false, over: false, won: false };
+    // progress: { answer, guesses, hints, over, won }; ignored when the data changed (other answer).
+    // Older saves had `hinted: true` (one hint, no list): it becomes one hint on the next attribute.
+    let state = { answer: answer.id, guesses: [], hints: [], over: false, won: false };
     if (persist) {
       const saved = loadProgress('mystery', ctx.sport, ctx.dateKey);
       if (saved && saved.answer === answer.id && Array.isArray(saved.guesses)) {
+        let hints = Array.isArray(saved.hints) ? saved.hints.filter((k) => keys.has(k)) : [];
+        if (!Array.isArray(saved.hints) && saved.hinted) {
+          const legacy = hintFor(answer, data, attrs, [], []);
+          if (legacy) hints = [legacy.key];
+        }
         state = {
           answer: answer.id,
-          guesses: saved.guesses.filter((id) => data.playerById.has(id)).slice(0, MAX_GUESSES),
-          hinted: !!saved.hinted,
+          guesses: saved.guesses.filter((id) => data.playerById.has(id)),
+          hints: [...new Set(hints)].slice(0, MAX_HINTS),
           over: !!saved.over,
           won: !!saved.won,
         };
@@ -112,7 +123,7 @@ bootGame({
       onPick: (it) => submit(data.playerById.get(it.id)),
     });
     const counter = el('p', { class: 'counter', 'aria-live': 'off' });
-    const hintLabel = el('span', {}, t('mystery.hint'));
+    const hintLabel = el('span', {});
     const hintBtn = el('button', { class: 'btn btn--sm', type: 'button' }, el('span', { 'data-icon': 'bulb', 'aria-hidden': 'true' }), hintLabel);
     const giveBtn = el('button', { class: 'btn btn--sm btn--ghost', type: 'button' }, t('mystery.giveUp'));
     const toolbar = el('div', { class: 'toolbar' }, counter, el('div', { class: 'mys-actions' }, hintBtn, giveBtn));
@@ -120,7 +131,7 @@ bootGame({
     const hintLine = el('p', { class: 'hint mys-hintline', hidden: true });
     const live = el('p', { class: 'sr-only', 'aria-live': 'polite' });
 
-    /* -- board: sticky header row, guess rows (newest on top), sunken placeholders -- */
+    /* -- board: sticky header row, guess rows (newest on top) -- */
     const head = el('div', { class: 'mys-row mys-row--head', role: 'row' },
       el('span', { class: 'mys-head mys-head--name', role: 'columnheader' }, t('mystery.player')),
       attrs.map((a) => el('span', { class: 'mys-head', role: 'columnheader', title: tx(a.label) }, tx(a.label))));
@@ -129,6 +140,9 @@ bootGame({
     const board = el('div', { class: 'mys-board', tabindex: '0', role: 'group', 'aria-label': t('mystery.board') }, table);
     ctx.root.append(el('section', { class: 'card panel mys-panel' }, search.node, toolbar, intro, hintLine, board, live));
 
+    /** Evaluated rows of every guess so far, in guess order. */
+    const rows = () => state.guesses.map((id) => evaluateGuess(data.playerById.get(id), answer, data, attrs));
+
     function addRow(id, animate) {
       const p = data.playerById.get(id);
       const row = evaluateGuess(p, answer, data, attrs);
@@ -136,44 +150,37 @@ bootGame({
       return row;
     }
 
-    function renderPlaceholders() {
-      table.querySelectorAll('.mys-row--empty').forEach((n) => n.remove());
-      for (let i = state.guesses.length; i < MAX_GUESSES; i++) {
-        table.append(el('div', { class: 'mys-row mys-row--empty', 'aria-hidden': 'true' },
-          el('span', { class: 'mys-name mys-name--empty' }),
-          attrs.map(() => el('span', { class: 'cell' }))));
+    /** The hints shown so far: a hint chip per revealed attribute, with the answer's value. */
+    function renderHints() {
+      hintLine.replaceChildren(el('span', { class: 'mys-hintline__icon', 'data-icon': 'bulb', 'aria-hidden': 'true' }));
+      hintLine.hidden = !state.hints.length;
+      for (const key of state.hints) {
+        const attr = attrs.find((a) => a.key === key);
+        if (!attr) continue;
+        hintLine.append(el('span', { class: 'mys-hintline__value' },
+          el('span', { class: 'mys-hintline__label' }, `${t('mystery.hintLead')} · ${tx(attr.label)}:`),
+          valueNodes(attr.value(answer, data), { compact: false })));
       }
-    }
-
-    function renderHint() {
-      hintLine.replaceChildren();
-      hintLine.hidden = !state.hinted;
-      if (!state.hinted) return;
-      const attr = hintFor(answer, data, attrs);
-      const display = attr ? attr.value(answer, data) : null;
-      hintLine.append(
-        el('span', { class: 'mys-hintline__icon', 'data-icon': 'bulb', 'aria-hidden': 'true' }),
-        el('span', { class: 'mys-hintline__label' }, `${t('mystery.hintLead')} · ${attr ? tx(attr.label) : ''}:`),
-        el('span', { class: 'mys-hintline__value' }, valueNodes(display, { compact: false })));
       paintIcons(hintLine);
     }
 
     function refresh() {
       const n = state.guesses.length;
-      counter.textContent = state.over ? '' : t('mystery.left', { n: MAX_GUESSES - n });
-      hintBtn.disabled = state.over || state.hinted || n < HINT_AFTER;
-      hintBtn.title = n < HINT_AFTER ? t('mystery.hintLocked', { n: HINT_AFTER }) : '';
+      const next = state.over || state.hints.length >= MAX_HINTS
+        ? null
+        : hintFor(answer, data, attrs, foundKeys(rows()), state.hints);
+      counter.textContent = state.over ? countText(n) : t('mystery.guessNo', { n: n + 1 });
+      hintLabel.textContent = t('mystery.hintLeft', { n: MAX_HINTS - state.hints.length });
+      hintBtn.disabled = !next;
       giveBtn.disabled = state.over;
       search.setDisabled(state.over);
       intro.hidden = n > 0;
-      renderPlaceholders();
-      renderHint();
+      renderHints();
     }
 
     function makeResult() {
-      const rows = state.guesses.map((id) => evaluateGuess(data.playerById.get(id), answer, data, attrs));
       return {
-        ...buildResult({ answer, guessRows: rows, won: state.won, hinted: state.hinted, puzzleNo: ctx.puzzleNo, sportName }),
+        ...buildResult({ answer, guessRows: rows(), won: state.won, hints: state.hints.length, puzzleNo: ctx.puzzleNo, sportName }),
         summary: summaryNode(answer, data),
       };
     }
@@ -194,21 +201,24 @@ bootGame({
       const row = addRow(p.id, true);
       const ok = row.filter((c) => c.status === 'ok').length;
       live.textContent = `${p.name}: ${t('mystery.summary', { ok, total: attrs.length })}`;
-      if (isWin(p, answer) || state.guesses.length >= MAX_GUESSES) finish(isWin(p, answer));
+      if (isWin(p, answer)) finish(true);
       else { save(); refresh(); }
     }
 
     hintBtn.addEventListener('click', () => {
-      if (state.over || state.hinted || state.guesses.length < HINT_AFTER) return;
-      state.hinted = true;
+      if (state.over || state.hints.length >= MAX_HINTS) return;
+      const next = hintFor(answer, data, attrs, foundKeys(rows()), state.hints);
+      if (!next) return;
+      state.hints.push(next.key);
       save();
       refresh();
+      const shown = next.value(answer, data);
+      live.textContent = `${t('mystery.hintLead')}: ${tx(next.label)}: ${shown?.text ?? '—'}`;
     });
     giveBtn.addEventListener('click', () => { if (!state.over) finish(false); });
 
     /* -- restore and draw -- */
     for (const id of state.guesses) addRow(id, false);
-    renderPlaceholders();
     refresh();
     if (state.over) ctx.showFinished(makeResult());
   },

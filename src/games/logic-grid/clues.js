@@ -32,6 +32,12 @@ export function entityFromTeam(team) {
   };
 }
 
+/** Club name as a player knows it: "Brentford F.C." → "Brentford", "AFC Bournemouth" → "Bournemouth". */
+export const displayName = (name) => name
+  .replace(/\s+(F\.C\.|FC|AFC|CF)$/i, '')
+  .replace(/^(F\.C\.|FC|AFC|CF)\s+/i, '')
+  .trim();
+
 /** Olympic edition (data/olympics/editions.json) → entity. Tiles show "City year". */
 export function entityFromEdition(e) {
   return {

@@ -47,6 +47,9 @@ const bornYear = (p) => {
   return Number.isFinite(y) ? y : null;
 };
 
+/** Number of honours of the given kinds (null when the player has no honours list at all). */
+const countHonours = (p, kinds) => (Array.isArray(p.honours) ? p.honours.filter((h) => kinds.includes(h.kind)).length : null);
+
 /** Numeric closeness: exact → ok; within `range` → close; else bad. Arrow says where the answer is. */
 function numCompare(gv, av, range) {
   if (gv == null || av == null) return NA;
@@ -154,36 +157,72 @@ function leagueAttr({ key = 'league', label, hintRank, region = false, names = {
   };
 }
 
+/** League titles (or European / World Cup titles): a count of honours of the given kinds, close within `range`. */
+const titlesAttr = ({ key = 'titles', label, kinds, range, hintRank }) =>
+  numAttr({ key, label, get: (p) => countHonours(p, kinds), range, hintRank });
+
 /* ---------- NBA ---------- */
 
-const draftAttr = {
-  key: 'draft', label: L('Draft pick', 'Choix de draft', 'Draft-Pick'), numeric: true, hintRank: 6,
-  value: (p) => {
-    const d = p.extra?.draft;
-    if (!d) return null;
-    return { text: d.pick == null ? t('mystery.undrafted') : `#${d.pick}` };
-  },
-  compare: (g, a) => {
-    const gd = g.extra?.draft, ad = a.extra?.draft;
-    if (!gd || !ad) return NA;
-    const gu = gd.pick == null, au = ad.pick == null;
-    if (gu || au) return gu && au ? OK : BAD;
-    return numCompare(gd.pick, ad.pick, 3);
-  },
+/* NBA draft. Three states from `extra.draft`:
+     missing object → unknown (the data has no draft info: dash, never a hint)
+     present, with pick or year null → undrafted
+     present, with pick and year → drafted */
+const UNKNOWN = 'unknown', UNDRAFTED = 'undrafted', DRAFTED = 'drafted';
+const draftState = (p) => {
+  const d = p.extra?.draft;
+  if (!d) return UNKNOWN;
+  return d.pick == null || d.year == null ? UNDRAFTED : DRAFTED;
 };
 
+/** Shared compare for the draft columns: unknown on either side is na; undrafted only matches undrafted. */
+function draftCompare(g, a, get, range) {
+  const gs = draftState(g), as = draftState(a);
+  if (gs === UNKNOWN || as === UNKNOWN) return NA;
+  if (gs === UNDRAFTED || as === UNDRAFTED) return gs === as ? OK : BAD;
+  return numCompare(get(g), get(a), range);
+}
+
+const draftAttr = {
+  key: 'draft', label: L('Draft pick', 'Choix de draft', 'Draft-Pick'), numeric: true, hintRank: 5,
+  value: (p) => {
+    const s = draftState(p);
+    if (s === UNKNOWN) return null;
+    return { text: s === UNDRAFTED ? t('mystery.undrafted') : `#${p.extra.draft.pick}` };
+  },
+  compare: (g, a) => draftCompare(g, a, (p) => p.extra.draft?.pick ?? null, 3),
+};
+
+const draftYearAttr = {
+  key: 'draftYear', label: L('Draft year', 'Année de draft', 'Draft-Jahr'), numeric: true, hintRank: 6,
+  value: (p) => {
+    const s = draftState(p);
+    if (s === UNKNOWN) return null;
+    return { text: s === UNDRAFTED ? t('mystery.undrafted') : String(p.extra.draft.year) };
+  },
+  compare: (g, a) => draftCompare(g, a, (p) => p.extra.draft?.year ?? null, 3),
+};
+
+/** Retired: no stint is still open (`to` null). */
+const retiredAttr = valueAttr({
+  key: 'retired', label: L('Retired', 'Retraité', 'Im Ruhestand'), hintRank: 7,
+  get: (p) => (p.stints?.length ? !p.stints.some((s) => s.to == null) : null),
+  fmt: (v) => t(v ? 'mystery.yes' : 'mystery.no'),
+});
+
 const nbaAttributes = [
-  teamAttr({ key: 'team', label: L('Last team', 'Dernière équipe', 'Letztes Team'), hintRank: 7 }),
+  setAttr({ key: 'position', label: L('Position', 'Poste', 'Position'), hintRank: 1, get: (p) => p.positions ?? [], fmt: (x) => x.toUpperCase() }),
   valueAttr({
     key: 'conference', label: L('Conference', 'Conférence', 'Conference'), hintRank: 2,
     get: (p, d) => teamOf(p, d)?.group ?? null,
     fmt: (g) => t(g === 'east' ? 'mystery.east' : 'mystery.west'),
   }),
-  setAttr({ key: 'position', label: L('Position', 'Poste', 'Position'), hintRank: 1, get: (p) => p.positions ?? [], fmt: (x) => x.toUpperCase() }),
-  numAttr({ key: 'height', label: L('Height', 'Taille', 'Größe'), get: (p) => p.heightCm ?? null, range: 5, fmt: (v) => `${v} cm`, hintRank: 5 }),
   numAttr({ key: 'born', label: L('Born', 'Naissance', 'Geburt'), get: (p) => bornYear(p), range: 2, hintRank: 3 }),
-  numAttr({ key: 'number', label: L('Number', 'Numéro', 'Nummer'), get: (p) => p.number ?? null, range: 2, hintRank: 4 }),
+  numAttr({ key: 'height', label: L('Height', 'Taille', 'Größe'), get: (p) => p.heightCm ?? null, range: 5, fmt: (v) => `${v} cm`, hintRank: 4 }),
   draftAttr,
+  draftYearAttr,
+  retiredAttr,
+  titlesAttr({ label: L('League titles', 'Titres de ligue', 'Ligatitel'), kinds: ['champion'], range: 2, hintRank: 8 }),
+  teamAttr({ key: 'team', label: L('Last team', 'Dernière équipe', 'Letztes Team'), hintRank: 9 }),
 ];
 
 /* ---------- Football ---------- */
@@ -193,8 +232,10 @@ const footballAttributes = [
   nationalityAttr(2),
   leagueAttr({ label: L('League', 'Championnat', 'Liga'), hintRank: 3, names: { eng: 'Premier League', esp: 'La Liga', ita: 'Serie A', ger: 'Bundesliga', fra: 'Ligue 1' } }),
   numAttr({ key: 'born', label: L('Born', 'Naissance', 'Geburt'), get: (p) => bornYear(p), range: 2, hintRank: 4 }),
-  numAttr({ key: 'number', label: L('Number', 'Numéro', 'Nummer'), get: (p) => p.number ?? null, range: 2, hintRank: 5 }),
-  teamAttr({ key: 'club', label: L('Last club', 'Dernier club', 'Letzter Verein'), hintRank: 6 }),
+  titlesAttr({ label: L('League titles', 'Titres de ligue', 'Ligatitel'), kinds: ['league-title'], range: 2, hintRank: 5 }),
+  titlesAttr({ key: 'europe', label: L('European titles', 'Titres européens', 'Europapokal-Titel'), kinds: ['ucl'], range: 1, hintRank: 6 }),
+  titlesAttr({ key: 'worldCups', label: L('World Cups', 'Coupes du monde', 'WM-Titel'), kinds: ['world-cup'], range: 1, hintRank: 7 }),
+  teamAttr({ key: 'club', label: L('Last club', 'Dernier club', 'Letzter Verein'), hintRank: 8 }),
 ];
 
 /* ---------- LoL ---------- */
@@ -211,7 +252,8 @@ const lolAttributes = [
   leagueAttr({ label: L('League', 'Ligue', 'Liga'), hintRank: 5, region: true }),
   numAttr({ key: 'born', label: L('Born', 'Naissance', 'Geburt'), get: (p) => bornYear(p), range: 2, hintRank: 3 }),
   numAttr({ key: 'worlds', label: L('Worlds', 'Worlds', 'Worlds'), get: (p) => worldsCount(p), range: 1, hintRank: 4 }),
-  teamAttr({ key: 'team', label: L('Last team', 'Dernière équipe', 'Letztes Team'), hintRank: 6 }),
+  titlesAttr({ label: L('League titles', 'Titres de ligue', 'Ligatitel'), kinds: ['regional-title'], range: 2, hintRank: 6 }),
+  teamAttr({ key: 'team', label: L('Last team', 'Dernière équipe', 'Letztes Team'), hintRank: 7 }),
 ];
 
 /* ---------- Olympics ---------- */
@@ -224,10 +266,24 @@ const firstGames = (p) => {
   ].filter((y) => Number.isFinite(y));
   return years.length ? Math.min(...years) : null;
 };
-const countMedals = (p, kinds) => {
-  if (!Array.isArray(p.honours)) return null;
-  return p.honours.filter((h) => kinds.includes(h.kind)).length;
+/** Latest Games year: from the medal editions and from the end of each national-team stint (`to`, else `from`). */
+const lastGamesYear = (p) => {
+  const years = [
+    ...(p.honours ?? []).map(editionYear),
+    ...(p.stints ?? []).map((s) => s.to ?? s.from),
+  ].filter((y) => Number.isFinite(y));
+  return years.length ? Math.max(...years) : null;
 };
+/** Season of the Games in `year`: from a medal edition ('2016-summer'), else from extra.season when it is one season. */
+const gamesSeason = (p, year) => {
+  const edition = (p.honours ?? []).find((h) => h.edition && editionYear(h) === year);
+  const fromEdition = edition ? String(edition.edition).split('-')[1] : null;
+  const s = fromEdition ?? p.extra?.season;
+  if (s === 'summer') return t('mystery.summer');
+  if (s === 'winter') return t('mystery.winter');
+  return null;
+};
+const countMedals = (p, kinds) => countHonours(p, kinds);
 
 const seasonAttr = {
   key: 'season', label: L('Season', 'Saison', 'Saison'), hintRank: 2,
@@ -244,6 +300,17 @@ const seasonAttr = {
   },
 };
 
+const lastGamesAttr = {
+  key: 'lastGames', label: L('Last Games', 'Derniers JO', 'Letzte Spiele'), numeric: true, hintRank: 8,
+  value: (p) => {
+    const y = lastGamesYear(p);
+    if (y == null) return null;
+    const season = gamesSeason(p, y);
+    return { text: season ? `${y} ${season}` : String(y) };
+  },
+  compare: (g, a) => numCompare(lastGamesYear(g), lastGamesYear(a), 4),
+};
+
 const olympicsAttributes = [
   setAttr({ key: 'sport', label: L('Sport', 'Sport', 'Sportart'), hintRank: 1, get: (p) => p.positions ?? [], fmt: (x) => cap(String(x).replace(/-/g, ' ')) }),
   seasonAttr,
@@ -257,6 +324,8 @@ const olympicsAttributes = [
     key: 'medals', label: L('Medals', 'Médailles', 'Medaillen'), range: 2, hintRank: 6,
     get: (p) => (p.stats?.medals != null ? p.stats.medals : countMedals(p, ['gold', 'silver', 'bronze'])),
   }),
+  numAttr({ key: 'born', label: L('Born', 'Naissance', 'Geburt'), get: (p) => bornYear(p), range: 3, hintRank: 7 }),
+  lastGamesAttr,
 ];
 
 const BY_SPORT = { nba: nbaAttributes, football: footballAttributes, lol: lolAttributes, olympics: olympicsAttributes };

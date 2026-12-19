@@ -4,17 +4,23 @@
 import { bootGame } from '../../ui/shell.js';
 import { el, setVars } from '../../ui/dom.js';
 import { paintIcons } from '../../icons.js';
-import { t, tx, addStrings } from '../../engine/i18n.js';
-import { loadLists } from '../../engine/data.js';
+import { t, tx, addStrings, getLang } from '../../engine/i18n.js';
+import { loadLists, loadSport } from '../../engine/data.js';
 import { loadProgress, saveProgress } from '../../engine/storage.js';
 import { norm } from '../../engine/text.js';
+import { createSearch } from '../../ui/search.js';
+import { countryName } from '../../ui/badge.js';
 import { SPORTS } from '../../registry.js';
-import { pickList, newGame, tryAnswer, isWon, shareText, formatTime, formatClock } from './logic.js';
+import { pickList, newGame, tryAnswer, isWon, shareText, formatTime, formatClock, suggestionPool, doneSuggestionIds } from './logic.js';
 
 const ID = 'fill-list';
 const TICK_MS = 250;
 const WARN_SEC = 30;
 const BOARD_PARTS = 3; // rows are split into up to three tables, side by side on wide screens
+const SUGGESTIONS = 8;
+
+/** Display name and English name of a country code: the suggestion pool's country names. */
+const countryNames = (code) => [countryName(code, getLang()), countryName(code, 'en')];
 
 addStrings({
   en: {
@@ -69,6 +75,7 @@ bootGame({
   async render(ctx) {
     const lists = (await loadLists(ctx.sport)).filter((l) => Array.isArray(l.rows) && l.rows.length > 0);
     if (lists.length === 0) throw new Error(`fill-list: no list for ${ctx.sport}`);
+    const data = await loadSport(ctx.sport); // distractors for the suggestions (cached)
     const daily = ctx.mode === 'daily';
     const raw = daily ? loadProgress(ID, ctx.sport, ctx.dateKey) : null;
     const savedList = raw ? lists.find((l) => l.id === raw.listId) : null;
@@ -81,7 +88,7 @@ bootGame({
       stop?.();
       stop = null;
       slot.replaceChildren();
-      stop = play({ list: l, saved: s, ctx, slot, sportLabel });
+      stop = play({ list: l, saved: s, ctx, slot, sportLabel, data });
     };
 
     const head = [];
@@ -107,12 +114,19 @@ bootGame({
 });
 
 /** Builds one playable board into `slot` and returns its cleanup (clears the clock). */
-function play({ list, saved, ctx, slot, sportLabel }) {
+function play({ list, saved, ctx, slot, sportLabel, data }) {
   const daily = ctx.mode === 'daily';
   const total = list.rows.length;
   const limit = list.minutes * 60;
   const ans = list.answerCol ?? 1;
   const game = newGame(list, saved?.found ?? []);
+  const pool = suggestionPool(list, data, { countryNames });
+  const exclude = new Set(); // suggestion ids to hide (answers already found)
+  const syncExclude = () => {
+    exclude.clear();
+    for (const id of doneSuggestionIds(pool.items, game.found)) exclude.add(id);
+  };
+  syncExclude();
 
   // Clock: wall-clock based, never paused. A saved clock keeps running while the page was closed.
   let started = !!saved?.started;
@@ -143,9 +157,18 @@ function play({ list, saved, ctx, slot, sportLabel }) {
   const bar = el('div', { class: 'fl-progress__bar' });
   const track = el('div', { class: 'fl-progress', role: 'progressbar', 'aria-label': t('fill-list.progress'),
     'aria-valuemin': '0', 'aria-valuemax': String(total), 'aria-valuenow': '0' }, bar);
-  const input = el('input', { class: 'input fl-input', type: 'text', autocomplete: 'off', autocapitalize: 'off',
-    autocorrect: 'off', spellcheck: 'false', enterkeyhint: 'done', 'aria-label': t('fill-list.answer'),
-    placeholder: t('fill-list.placeholder') });
+  // Answer box with suggestions (shared .search combobox: arrows, Enter, tap). Picking goes through attempt().
+  const search = createSearch({
+    items: pool.items, exclude, limit: SUGGESTIONS, placeholder: t('fill-list.placeholder'),
+    onPick: (it) => { input.value = it.label; attempt(it.label); },
+  });
+  search.node.classList.add('fl-search');
+  const input = search.input;
+  input.classList.add('fl-input');
+  input.setAttribute('aria-label', t('fill-list.answer'));
+  input.setAttribute('autocapitalize', 'off');
+  input.setAttribute('autocorrect', 'off');
+  input.setAttribute('enterkeyhint', 'done');
   const giveUp = el('button', { class: 'btn btn--ghost fl-giveup', type: 'button' },
     el('span', { 'data-icon': 'eye' }), t('giveUp'));
   const hint = el('p', { class: 'hint fl-hint' }, t('fill-list.startHint'));
@@ -155,7 +178,7 @@ function play({ list, saved, ctx, slot, sportLabel }) {
     el('div', { class: 'fl-bar-row' }, el('h2', { class: 'fl-title' }, tx(list.title)), clock),
     track,
     el('div', { class: 'fl-bar-row' }, score),
-    el('div', { class: 'fl-input-row' }, input, giveUp),
+    el('div', { class: 'fl-input-row' }, search.node, giveUp),
     hint, live);
   paintIcons(clock);
   slot.append(panel, board);
@@ -188,7 +211,8 @@ function play({ list, saved, ctx, slot, sportLabel }) {
     paintIcons(node);
   };
   const lockBoard = () => {
-    input.disabled = true;
+    search.clear();
+    search.setDisabled(true);
     giveUp.disabled = true;
     hint.hidden = true;
     for (let i = 0; i < total; i++) if (!game.found.has(i)) markMissed(i);
@@ -239,22 +263,26 @@ function play({ list, saved, ctx, slot, sportLabel }) {
     persist();
   };
 
-  // ----- input: every keystroke checks the typed text against all unfilled rows -----
-  input.addEventListener('input', () => {
-    if (over || !norm(input.value)) return;
+  // ----- answers: every keystroke (typed or picked from a suggestion) checks the text against all unfilled rows -----
+  // A wrong answer just stays in the box, as it always did.
+  const attempt = (text) => {
+    if (over || !norm(text)) return;
     if (!started) startClock();
-    const typed = input.value.trim();
-    const filled = tryAnswer(game, input.value);
+    const typed = text.trim();
+    const filled = tryAnswer(game, text);
     if (filled.length === 0) return;
     filled.forEach(markFound);
     input.value = '';
+    search.clear();
+    syncExclude();
     paintScore();
     live.textContent = filled.length === 1
       ? t('fill-list.announce1', { name: typed })
       : t('fill-list.announce', { name: typed, n: filled.length });
     persist();
     if (isWon(game)) end();
-  });
+  };
+  input.addEventListener('input', () => attempt(input.value));
   giveUp.addEventListener('click', () => end());
 
   // ----- first paint (restores saved progress) -----

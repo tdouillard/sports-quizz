@@ -14,6 +14,12 @@ node scripts/data/check.js --sport football
 - Everything downloaded is cached in `scripts/data/football/.cache/` (git-ignored, ~`scripts/**/.cache/`).
   A second run with a warm cache makes no network request and takes seconds.
 - `--refresh` (on `snapshot.mjs`) ignores the cache and downloads again.
+- `FB_LISTS_ONLY=1 node scripts/data/football/build.mjs` rewrites only `lists.json` (teams and players are left
+  alone; the league-title step then re-derives honours from the new lists). Use it after parser changes.
+- List parsing guards (`lists-build.mjs`, `wikitable.mjs`): `{{#tag:ref …}}` footnotes are dropped, leftover
+  attributes (`group="nb"`) are stripped, a champion/winner cell that still holds `= | { } [ ] < >` or is a bare
+  number is rejected, and a "Winning seasons" count table is not read as a season table. A season whose title
+  was revoked (e.g. Torino 1926–27) has no row.
 - The first full run takes roughly 30–60 min: Wikidata throttles to about one request per second and
   answers `429`/`502` under load; those are retried with back-off.
 - `FB_CAP=<n>` changes how many players are kept before the build (default 6500).
@@ -28,7 +34,8 @@ node scripts/data/check.js --sport football
 | `wikitable.mjs` | small wikitext table reader for the Wikipedia list pages |
 | `lists-build.mjs` | champion / UCL / Ballon d'Or / finals row extraction and season parsing |
 | `clubs-table.mjs` | hand-written club colours, 3-letter codes and nicknames (display data, not from a source) |
-| `build.mjs` | teams, players (stints, honours, fame) and lists → `data/football/` |
+| `build.mjs` | teams, players (stints, honours, fame) and lists → `data/football/`; ends by calling `league-titles.mjs` |
+| `league-titles.mjs` | post-step: derives `league-title` honours from the champion lists + stints (see Rules). Also runnable alone: `node scripts/data/football/league-titles.mjs` (idempotent) |
 
 ## Sources
 
@@ -65,14 +72,36 @@ No Transfermarkt or other scraped sites. No e-mail or key is sent anywhere.
 - **Stats**: `stats.apps` / `stats.goals` are the sums of Wikidata P1350/P1351 qualifiers over all club
   stints, so they are all-competition totals, not league-only.
 - **Honours**: only what the player's own Wikidata award statements say (Ballon d'Or, World Cup, Euro, Copa
-  América, AFCON, UCL/Champions League, league title, league top scorer). `ucl` and `league-title` get a
-  `teamId` from the Wikipedia champion/finals tables for that year, and are kept only if the player has a
-  stint at that club covering that season. Domestic cups are not produced (no reliable per-player source).
+  América, AFCON, UCL/Champions League, league top scorer), plus squad lists from Wikipedia (World Cup, Euro,
+  UCL line-ups). `ucl` gets a `teamId` from the Wikipedia finals table and is kept only if the player has a stint
+  at that club covering that season. Domestic cups are not produced (no reliable per-player source).
+- **League titles** (`league-titles.mjs`, run at the end of `build.mjs`): Wikidata award statements for league
+  titles are not used (they gave 0). Instead each champion row of `fb-champions-{eng,esp,ita,ger,fra}` gives a club
+  and a season:
+  - season → end year: `2025–26` → 2026, `1931` → 1931 (`seasonEndYear`);
+  - club: the row's champion cell and `accept` names are matched, accent/case/punctuation-insensitively, to a team's
+    name or aliases (teams with the list's league preferred, then the list's country). Duplicate items of one club
+    all count. Different clubs for one name → skipped and logged. Rows with no team in `teams.json` are logged too
+    (usually a club no pool player played for, or a pre-war name);
+  - a player gets `{ kind: 'league-title', year, teamId }` when he has a stint at that club covering that season:
+    `from <= Y <= (to ?? 2026)`. Both ends are inclusive because stint years are already season end years
+    (a June–December start is `from` = the season that ends the following year). So "from 2009 to 2018" covers
+    the seasons ending 2009..2018;
+  - loans count, except in a season where the player had a permanent stint at another club (that club counts);
+  - existing `league-title` honours are removed first, so reruns are identical; honours are sorted by year.
+  - **Approximation: squad membership is not a medal.** A stint covering a season means the player was registered
+    at the club that season. He may not have played, may have left before the title was decided, or may have been
+    a loan. Wikidata dates are often year-only (Jan 1), so a few stints start a season early. Known case: Cristiano
+    Ronaldo's Manchester United stint starts 2003 (year only), so the 2002–03 title is counted although he joined
+    after it. Treat the count as "was at the champion", not "won the title".
+  Domestic cups are not produced (no reliable per-player source).
 - **Fame**: rank-based scale on a notability score = 12·ln(1 + sitelinks) + honour points (Ballon d'Or 60, World Cup 40,
   Euro / UCL 25, Copa / AFCON 15–20, golden boot 10, league title 8) + longevity (≤ 25) + matches/caps (≤ 40).
   Rank 0 → 100, rank 300 → 70, rank 900 → 50, last kept player → 0 (linear in each band, one decimal).
   Result: 302 players with fame ≥ 70, 904 with ≥ 50 (`fameOf` in `build.mjs`).
-- **Size**: `players.json` must stay under 3 MiB, so the build keeps the 4850 best-scoring players (`FB_MAX` overrides).
+- **Size**: `players.json` must stay under 3 MiB (`check.js`), so the build keeps the 4400 best-scoring players
+  (`FB_MAX` overrides). The league-title honours add ~380 KB; with 4850 players the file was 3.37 MB. The cut only
+  removes the lowest-scored players, so the fame bands above (rank-based) are unchanged.
 - **Wikidata ranks**: `wdt:` only returns "preferred" statements, which hide past clubs of anyone with a current
   club. Candidates therefore use `p:P54/ps:P54`. Players with no English label use their English Wikipedia title.
 - **Positions**: Wikidata P413 labels mapped: goalkeeper → GK; back/defender/sweeper → DF; midfielder/playmaker →

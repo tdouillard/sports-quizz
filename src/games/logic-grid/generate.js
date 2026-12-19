@@ -1,18 +1,34 @@
 /* Logic-grid puzzle generation (pure; run at build time by scripts/puzzles/logic-grid.js, and by the tests).
+   A puzzle is a chain of deductions a player can follow from one revealed cell:
    1. random layout, with a few attribute sets and sometimes an alphabetical row planted so that set clues exist;
-   2. every true candidate clue for that layout is built (clues.js);
-   3. greedy: add the candidate that prunes the most until the solver finds exactly one solution;
-   4. prune / fill to a clue count of 75–90 % of the tiles (10–25 % of tiles have no clue);
-   5. verify uniqueness once more and that the unique solution is the layout. */
+   2. every true candidate clue for that layout is built (clues.js). Alphabetical clues are left out: they are lazy
+      constraints that propagation cannot use to pin a cell;
+   3. a random start cell is revealed. Its team carries 2–3 hints, chosen so that they combine into the first deduction;
+   4. repeat: deduce (solver.deduce) from the revealed cells and ALL hints collected so far. Every team it pins is
+      revealed (and shows all its hints). When nothing is pinned (a stall), hints are added to revealed teams:
+      first theme clues (set clues: conference, division, city…) that narrow the grid, as long as they keep narrowing;
+      then, if still nothing is pinned, one relational clue that pins a cell, and a direct pin only as a last resort.
+      A team carries at most MAX_HINTS hints, and some revealed teams carry none;
+   5. checks: the solution is unique given what the player knows (the hints and the start cell), and replaying the
+      chain reaches every cell. */
 
 import { shuffle } from '../../engine/seed.js';
-import { buildProblem, extendProblem, enumerate, propagatedSize } from './solver.js';
+import { buildProblem, extendProblem, enumerate, deduce } from './solver.js';
 import { buildSets, makeCandidates, nickRanks } from './clues.js';
 
 const range = (n) => Array.from({ length: n }, (_, i) => i);
 
-/* Multipliers on the greedy score (lower score wins): direct pins are kept rare, relational clues are preferred. */
-const KIND_COST = {};
+const MAX_HINTS = 3; // per team
+const THEME = new Set(['setIn', 'setNo', 'setSame']); // set clues: attributes (conference, division, city, tags…)
+const THEME_MAX = 6;
+const PLANTED = 4; // attribute sets made true in the layout (sets only give clues when their members line up) // theme clues added per stall before a pin is tried
+const SAMPLE = 30; // relational candidates evaluated per team and step
+const COST = { at: 3, notAt: 1.5 }; // multipliers on the score (lower wins); other kinds cost 1
+/* Name-initial sets ("whose name starts with M") are trivia, not team attributes: they are left out of the theme pass
+   and only used as a last resort, at this multiplier. */
+const isInitial = (c) => c.key.startsWith('initial:');
+const notInitial = (c) => !isInitial(c);
+const INITIAL_COST = 4;
 
 function makeLayout(ents, sets, rows, cols, rng) {
   const N = rows * cols;
@@ -27,7 +43,7 @@ function makeLayout(ents, sets, rows, cols, rng) {
   };
   let planted = 0;
   for (const S of shuffle(rng, sets)) {
-    if (planted >= 2) break;
+    if (planted >= PLANTED) break;
     if (rng() < 0.4) continue;
     const n = S.members.length;
     const canRow = n <= cols, canCol = n <= rows;
@@ -57,93 +73,190 @@ function makeLayout(ents, sets, rows, cols, rng) {
   return { cellOf, teamAt };
 }
 
-let lastFail = "";
+let lastFail = '';
 function fail(why) { lastFail = why; return null; }
 export const failureReason = () => lastFail;
+
+/* Cells a clue talks about (what the player highlights and validates). A set clue names a line (row / column) or its
+   members: "All East teams are in row B" → row B; "No East team is in column 1" → column 1; "share the same row" → members. */
+function refsOf(c, cellOf) {
+  const cellsWhere = (mask, v) => range(mask.length).filter((x) => mask[x] === v);
+  if (c.kind === 'setIn') return cellsWhere(c.cons[0].allow, 1);
+  if (c.kind === 'setNo') return cellsWhere(c.cons[0].allow, 0);
+  return [...new Set(c.cons.flatMap((k) => (k.type === 'un' ? [cellOf[k.t]] : [cellOf[k.a], cellOf[k.b]])))].sort((a, b) => a - b);
+}
+
+/**
+ * Replays the path a player follows: the start (team, cell) is revealed, pinned teams are revealed in turn, and every
+ * revealed team brings all its hints (hints: Map team → constraint list). True when every cell gets revealed.
+ */
+export function replayChain({ rows, cols, start, hints }) {
+  const reveal = new Map([[start.team, start.cell]]);
+  for (;;) {
+    const cons = [...reveal.keys()].flatMap((t) => hints.get(t) ?? []);
+    const r = deduce(buildProblem(rows, cols, cons), reveal);
+    if (!r) return false;
+    if (!r.pins.size) break;
+    for (const [t, c] of r.pins) reveal.set(t, c);
+  }
+  return reveal.size === rows * cols;
+}
 
 function attempt({ id, pool, players, rows, cols, rng }) {
   const N = rows * cols;
   const sets = buildSets(pool, players, rows, cols);
   const { cellOf, teamAt } = makeLayout(pool, sets, rows, cols, rng);
-  const cands = makeCandidates({ rows, cols, ents: pool, sets, cellOf, rng });
-  const T = Math.round(N * (0.75 + 0.15 * rng())); // target clue count
+  const cands = makeCandidates({ rows, cols, ents: pool, sets, cellOf, rng })
+    .filter((c) => c.kind !== 'alpha' && c.cons.every((k) => k.type !== 'lazy'));
+  for (const c of cands) c.refs = refsOf(c, cellOf);
+  const shared = cands.filter((c) => c.subj < 0); // set clues: any revealed team can carry them
+  const owned = new Map(); // subject team → its own relational clues
+  for (const c of cands) {
+    if (c.subj >= 0) { if (!owned.has(c.subj)) owned.set(c.subj, []); owned.get(c.subj).push(c); }
+  }
 
-  // greedy: each step adds the candidate that leaves the fewest options, until the solution is unique
-  let base = buildProblem(rows, cols, []);
-  let chosen = []; // { c, subj }
+  const reveal = new Map(); // team → cell (known for sure)
+  const revealedCells = new Set();
+  const hints = new Map(); // team → [candidate] (at most MAX_HINTS)
   const used = new Set();
-  const usedSubj = new Set();
-  const freeSubjects = () => range(N).filter((t) => !usedSubj.has(t));
-  for (;;) {
-    const cnt = enumerate(base, { limit: 2 }).count;
-    if (cnt === -1) return fail("solver budget exhausted");
-    if (cnt === 1) break;
-    if (cnt === 0) throw new Error(`${id}: layout contradicts its own clues`);
-    // "X is in C1" pins a team directly: keep them rare so that most clues are relational
-    const atMax = Math.max(2, Math.round(0.3 * N));
-    const atUsed = chosen.filter((e) => e.c.kind === 'at').length;
-    const avail = cands.filter((c) => !used.has(c)
-      && !(c.kind === 'at' && atUsed >= atMax)
-      && (c.subj < 0 ? usedSubj.size < N : !usedSubj.has(c.subj)));
-    if (!avail.length) return fail("candidate clues ran out");
-    let best = null, bestM = Infinity;
-    for (const c of shuffle(rng, avail).slice(0, 60)) {
-      const m0 = propagatedSize(extendProblem(base, c.cons));
-      const m = m0 < 0 ? m0 : m0 * (KIND_COST[c.kind] ?? 1); // direct pins (at, notAt) are weaker clues: prefer relations
-      if (m >= 0 && m < bestM) { bestM = m; best = c; }
+  let base = buildProblem(rows, cols, []);
+
+  const revealTeam = (t) => { reveal.set(t, cellOf[t]); revealedCells.add(cellOf[t]); };
+  const count = (u) => hints.get(u)?.length ?? 0;
+  const capacity = () => [...reveal.keys()].filter((u) => count(u) < MAX_HINTS);
+  const freeSlots = () => [...reveal.keys()].reduce((n, u) => n + MAX_HINTS - count(u), 0);
+  const commit = (u, c) => {
+    used.add(c);
+    hints.set(u, [...(hints.get(u) ?? []), c]);
+    base = extendProblem(base, c.cons);
+  };
+  // a hint is useful only while it still mentions a cell that is not revealed yet
+  const useful = (c) => !used.has(c) && c.refs.some((x) => !revealedCells.has(x));
+  // the revealed team with the fewest hints (ties: first revealed) carries a set clue
+  const subjectFor = () => capacity().sort((a, b) => count(a) - count(b))[0];
+  const score = (r, c) => r.size * (COST[c.kind] ?? 1) * (isInitial(c) ? INITIAL_COST : 1);
+  /* Last resort before a direct pin: a name-initial set that pins a cell, carried by the team with the fewest hints. */
+  const lastResortSet = () => {
+    if (!capacity().length) return null;
+    const c = bestShared(true, isInitial);
+    return c ? { u: subjectFor(), c } : null;
+  };
+
+  /* Best set clue for the board: one that narrows the grid (theme pass), or one that pins a cell (needPin). `keep`
+     filters the sets: by default name-initial sets are left out. */
+  const bestShared = (needPin, keep = notInitial) => {
+    const cur = deduce(base, reveal)?.size ?? Infinity;
+    let best = null, bestS = Infinity;
+    for (const c of shared) {
+      if (!useful(c) || !keep(c)) continue;
+      const r = deduce(extendProblem(base, c.cons), reveal);
+      if (!r || (needPin ? !r.pins.size : r.size >= cur)) continue;
+      const s = score(r, c);
+      if (s < bestS) { bestS = s; best = c; }
     }
-    if (!best) return fail("no candidate improves the grid");
-    const subj = best.subj >= 0 ? best.subj : (() => { const f = freeSubjects(); return f[Math.floor(rng() * f.length)]; })();
-    used.add(best);
-    usedSubj.add(subj);
-    chosen.push({ c: best, subj });
-    base = extendProblem(base, best.cons);
-    if (chosen.length > N) return fail("needed more clues than tiles");
+    return best;
+  };
+  /* Best relational clue (of the given teams) that pins a cell; direct pins only when allowAt is set. */
+  const bestOwned = (teams, { needPin, allowAt }) => {
+    let best = null, bestS = Infinity;
+    for (const u of teams) {
+      const all = (owned.get(u) ?? []).filter((c) => useful(c) && (allowAt || c.kind !== 'at'));
+      const rel = shuffle(rng, all.filter((c) => c.kind !== 'at')).slice(0, SAMPLE);
+      for (const c of [...rel, ...all.filter((x) => x.kind === 'at')]) {
+        const r = deduce(extendProblem(base, c.cons), reveal);
+        if (!r || (needPin && !r.pins.size)) continue;
+        const s = score(r, c);
+        if (s < bestS) { bestS = s; best = { u, c }; }
+      }
+    }
+    return best;
+  };
+
+  const startCell = Math.floor(rng() * N);
+  const startTeam = teamAt[startCell];
+  revealTeam(startTeam);
+  // the start carries 2–3 hints, combined into the first deduction; one slot stays in reserve for a pin
+  const addStartHint = () => {
+    const b = bestShared(false);
+    if (b) { commit(startTeam, b); return true; }
+    const o = bestOwned([startTeam], { needPin: false, allowAt: false });
+    if (o) { commit(startTeam, o.c); return true; }
+    return false;
+  };
+  const pinsNow = () => deduce(base, reveal).pins.size > 0;
+  while (count(startTeam) < 2) if (!addStartHint()) break;
+  while (count(startTeam) < MAX_HINTS - 1 && !pinsNow()) if (!addStartHint()) break;
+  if (count(startTeam) < 2) return fail('start team has too few usable hints');
+  if (!pinsNow()) {
+    const pin = bestOwned([startTeam], { needPin: true, allowAt: false }) ?? lastResortSet()
+      ?? bestOwned([startTeam], { needPin: true, allowAt: true });
+    if (!pin) return fail('start cell unlocks nothing');
+    commit(pin.u, pin.c);
   }
 
-  const consOf = (list) => list.flatMap((e) => e.c.cons);
-  // prune down to the target while the solution stays unique
-  for (const e of shuffle(rng, chosen.slice())) {
-    if (chosen.length <= T) break;
-    const trial = chosen.filter((x) => x !== e);
-    if (enumerate(buildProblem(rows, cols, consOf(trial)), { limit: 2 }).count === 1) chosen = trial;
-  }
-  // fill up to the target with true clues (adding clues never breaks uniqueness)
-  if (chosen.length < T) {
-    const usedC = new Set(chosen.map((e) => e.c));
-    let usedS = new Set(chosen.map((e) => e.subj));
-    for (const c of shuffle(rng, cands)) {
-      if (chosen.length >= T) break;
-      if (usedC.has(c)) continue;
-      let subj = c.subj;
-      if (subj < 0) {
-        const f = range(N).filter((t) => !usedS.has(t));
-        if (!f.length) break;
-        subj = f[Math.floor(rng() * f.length)];
-      } else if (usedS.has(subj)) continue;
-      usedC.add(c);
-      usedS.add(subj);
-      chosen.push({ c, subj });
+  for (let guard = 0; ; guard++) {
+    if (guard > 6 * N) return fail('chain did not converge');
+    const r = deduce(base, reveal);
+    if (!r) return fail('contradiction');
+    if (r.pins.size) {
+      for (const [t] of r.pins) revealTeam(t);
+      continue;
     }
+    if (reveal.size === N) break;
+    // stall, theme pass: add set clues while they narrow the grid, until one pins a cell
+    // (one hint slot is kept in reserve for the relational pass, which always has a pin to offer)
+    let progressed = false;
+    for (let k = 0; k < THEME_MAX && freeSlots() > 1; k++) {
+      const b = bestShared(false);
+      if (!b) break;
+      commit(subjectFor(), b);
+      if (deduce(base, reveal).pins.size) { progressed = true; break; }
+    }
+    if (progressed) continue;
+    // stall, relational pass: a clue that pins a cell (relations first, a direct pin last)
+    const pick = bestOwned(capacity(), { needPin: true, allowAt: false }) ?? lastResortSet()
+      ?? bestOwned(capacity(), { needPin: true, allowAt: true });
+    if (!pick) return fail('stuck: no hint unlocks a cell');
+    commit(pick.u, pick.c);
   }
 
-  const fin = enumerate(buildProblem(rows, cols, consOf(chosen)), { limit: 2, budget: 2e6, keep: true });
-  if (fin.count !== 1) return fail("solution not unique after pruning");
-  if (!fin.solutions[0].every((cell, t) => cell === cellOf[t])) return fail("unique solution differs from layout");
+  // what the player knows: the hints and the revealed start cell (a given, not a deduction)
+  const startFact = { type: 'un', t: startTeam, allow: new Uint8Array(N).map((_, c) => (c === startCell ? 1 : 0)) };
+  const allHints = [...hints.values()].flat();
+  const cons = [startFact, ...allHints.flatMap((c) => c.cons)];
+  const fin = enumerate(buildProblem(rows, cols, cons), { limit: 2, budget: 2e6, keep: true });
+  if (fin.count !== 1) return fail('solution not unique');
+  if (!fin.solutions[0].every((cell, t) => cell === cellOf[t])) return fail('unique solution differs from layout');
+
+  const chain = {
+    rows, cols,
+    start: { team: startTeam, cell: startCell },
+    hints: new Map([...hints].map(([u, list]) => [u, list.flatMap((c) => c.cons)])),
+  };
+  if (!replayChain(chain)) return fail('chain replay failed');
 
   const cells = new Array(N);
   for (let c = 0; c < N; c++) cells[c] = pool[teamAt[c]].id;
   const clues = {};
-  for (const e of chosen) clues[pool[e.subj].id] = e.c.text;
-  const puzzle = { id, rows, cols, cells, clues };
+  for (const [u, list] of hints) clues[pool[u].id] = list.map((c) => ({ ...c.text, cells: c.refs.slice() }));
+  // the names the player sees on tiles and in clues (the same nicks the clue texts were written with)
+  const nicks = Object.fromEntries(pool.map((e) => [e.id, e.nick]));
+  const puzzle = { id, rows, cols, start: startCell, cells, nicks, clues };
   const kinds = {};
-  for (const e of chosen) kinds[e.c.kind] = (kinds[e.c.kind] ?? 0) + 1;
-  return { puzzle, cons: consOf(chosen), stats: { clues: chosen.length, unclued: N - chosen.length, kinds } };
+  for (const c of allHints) kinds[c.kind] = (kinds[c.kind] ?? 0) + 1;
+  const theme = allHints.filter((c) => THEME.has(c.kind)).length;
+  const initial = allHints.filter(isInitial).length;
+  return {
+    puzzle, cons, chain,
+    stats: { clues: allHints.length, teams: hints.size, theme, initial, kinds, startHints: count(startTeam) },
+    trace: { start: startTeam, startCell, reveals: [...reveal.keys()] },
+  };
 }
 
 /**
  * Generates one puzzle. pool: entities (see clues.js) with rows*cols entries; players: Player records (optional).
- * Returns { puzzle, cons, stats } or null after `attempts` failed layouts.
+ * Returns { puzzle, cons, chain, stats } or null after `attempts` failed layouts. `cons` is what the player knows
+ * (hints + start cell); `chain` replays the deduction path.
  */
 export function generatePuzzle({ id, pool, players = [], rows, cols, rng, attempts = 12 }) {
   if (pool.length !== rows * cols) throw new Error(`${id}: pool has ${pool.length} teams, grid is ${rows}x${cols}`);

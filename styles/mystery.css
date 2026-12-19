@@ -41,7 +41,6 @@
   overflow-wrap: anywhere;
 }
 .mys-name__text { min-width: 0; }
-.mys-name--empty { box-shadow: var(--pb-inset); }
 
 /* attribute cell: the .cell base is sunken; status classes from games.css add the colour ring and an icon */
 .mys-cell { min-height: 56px; padding: var(--pb-s2); gap: 2px; font-size: var(--pb-fs-sm); }
@@ -50,7 +49,6 @@
 .mys-value { font-weight: 700; }
 .mys-dash { color: var(--pb-faint); font-weight: 700; }
 .mys-flag { font-size: 1.1em; line-height: 1; }
-.mys-row--empty { opacity: .85; }
 
 /* reveal: each cell turns in, staggered by --i (skipped for restored rows and with reduced motion) */
 .mys-row--new .mys-cell { animation: mys-reveal var(--pb-t-med) var(--pb-ease-out) both; animation-delay: calc(var(--i, 0) * 120ms); }

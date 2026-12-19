@@ -20,6 +20,12 @@
 }
 .fl-input-row { display: flex; align-items: center; gap: var(--pb-s3); min-width: 0; }
 .fl-input { flex: 1 1 auto; min-width: 0; min-height: 56px; font-size: var(--pb-fs-lg); }
+/* answer box + suggestions (.search from games.css): the list opens below the box, capped so the on-screen keyboard
+   leaves most of it visible; rows are touch-sized */
+.fl-search { flex: 1 1 auto; min-width: 0; }
+.fl-search .fl-input { width: 100%; }
+.fl-search .search__list { max-height: min(260px, 40vh); }
+.fl-search .search__item { min-height: 44px; align-items: center; }
 .fl-giveup { flex: none; }
 .fl-hint { margin: 0; }
 

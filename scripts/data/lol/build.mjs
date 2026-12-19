@@ -4,6 +4,7 @@ import { readFileSync, readdirSync, writeFileSync, mkdirSync, existsSync } from 
 import { join } from 'node:path';
 import { CACHE, OUT, classify } from './lib.mjs';
 import { COUNTRY, CITY, COUNTRY_CENTRE, TEAM_EXTRA, COLOURS, CHAMP_ALIAS } from './tables.mjs';
+import { applyMajorScope } from './filter-major.mjs';
 
 const load = (name) => JSON.parse(readFileSync(join(CACHE, `${name}.json`), 'utf8'));
 const loadPaged = (prefix) => readdirSync(CACHE)
@@ -250,13 +251,6 @@ for (const ign of playerIds) {
     stats.winRate = +(sbs.wins / sbs.games).toFixed(3);
   }
   const signature = sbs ? [...sbs.champs].sort((a, b) => b[1] - a[1]).slice(0, 3).map(([c]) => champName(c)) : [];
-  // fame inputs
-  const worldsTitles = hon.filter((h) => h.kind === 'worlds').length;
-  const msiTitles = hon.filter((h) => h.kind === 'msi').length;
-  const regionalTitles = hon.filter((h) => h.kind === 'regional-title').length;
-  const years = stints.length ? Math.max(...stints.map((s) => s.to ?? 2026)) - Math.min(...stints.map((s) => s.from)) + 1 : 0;
-  const score = 15 * worldsTitles + 6 * msiTitles + 2 * worldsAppearances + 3 * regionalTitles + 0.5 * years + Math.min(sbs?.games ?? 0, 800) / 80;
-
   const nat = (row.Nationality || row.NationalityPrimary || '').split(',').map((s) => ISO(s)).filter(Boolean);
   const countryIso = ISO(row.Country);
   // Players without a Players row get their country from the org they last played for (filled after teams are built).
@@ -279,8 +273,7 @@ for (const ign of playerIds) {
 
   players.push({
     id, name: ign, aliases,
-    fame: 0, // set after ranking
-    _score: score,
+    fame: 0, // set by applyMajorScope (rank-anchored, over the scoped pool)
     nationality,
     born: row.Birthdate || null,
     positions: pos,
@@ -290,20 +283,6 @@ for (const ign of playerIds) {
     extra: { signature, ign },
   });
 }
-
-// fame = rank-anchored scale over the score ranking (rank 0 = best):
-// rank 0 → 100, rank 200 → 70, rank 600 → 50, last → 0; piecewise linear, so ~200 players ≥ 70 and ~600 ≥ 50.
-const ranked = [...players].sort((a, b) => b._score - a._score);
-const N = ranked.length;
-const fameAt = (r) => {
-  if (r === 0) return 100;
-  if (r <= 200) return 99 - ((r - 1) * 29) / 199;
-  if (r <= 600) return 70 - ((r - 200) * 20) / 400;
-  return Math.max(0, 50 - ((r - 600) * 50) / Math.max(N - 600, 1));
-};
-ranked.forEach((p, r) => { p.fame = Math.round(fameAt(r)); });
-for (const p of players) delete p._score;
-players.sort((a, b) => b.fame - a.fame || a.name.localeCompare(b.name));
 
 // ---------- 6. teams output
 for (const c of [...teamsInScope].filter((x) => x && x.trim())) {
@@ -397,21 +376,24 @@ for (const [id, code, t] of [
   ['lol-lpl-champions', 'lpl', T('LPL champions by split', 'Champions LPL par split', 'LPL-Meister nach Split')],
   ['lol-lec-champions', 'lec', T('LEC / EU LCS champions by split', 'Champions LEC / EU LCS par split', 'LEC-/EU-LCS-Meister nach Split')],
   ['lol-lcs-champions', 'lcs', T('NA LCS champions by split', 'Champions NA LCS par split', 'NA-LCS-Meister nach Split')],
-  ['lol-cblol-champions', 'cblol', T('CBLOL champions by split', 'Champions CBLOL par split', 'CBLOL-Meister nach Split')],
-  ['lol-vcs-champions', 'vcs', T('VCS champions by split', 'Champions VCS par split', 'VCS-Meister nach Split')],
 ]) {
   const rows = regionalRows(code);
   if (rows.length >= 3) lists.push(listOf(id, t, SPLIT_H, rows));
   else warn(`list ${id} has ${rows.length} rows, skipped`);
 }
 
-mkdirSync(OUT, { recursive: true });
-writeFileSync(join(OUT, 'teams.json'), JSON.stringify(teams));
-writeFileSync(join(OUT, 'players.json'), JSON.stringify(players));
-writeFileSync(join(OUT, 'lists.json'), JSON.stringify(lists));
+// Scope: only LCK, LPL, LEC, LCS teams and their players, with the Worlds / MSI finals and those leagues' champions
+// lists (see filter-major.mjs). Fame is ranked over this scoped pool.
+const scoped = applyMajorScope({ teams, players, lists });
+const outTeams = scoped.teams, outPlayers = scoped.players, outLists = scoped.lists;
 
-const famous = players.filter((p) => p.fame >= 70).length;
-console.log(`teams ${teams.length}, players ${players.length} (fame>=70: ${famous}), lists ${lists.length} (${lists.map((l) => `${l.id}:${l.rows.length}`).join(', ')})`);
-console.log(`top 20 fame: ${players.slice(0, 20).map((p) => `${p.name}(${p.fame})`).join(', ')}`);
+mkdirSync(OUT, { recursive: true });
+writeFileSync(join(OUT, 'teams.json'), JSON.stringify(outTeams));
+writeFileSync(join(OUT, 'players.json'), JSON.stringify(outPlayers));
+writeFileSync(join(OUT, 'lists.json'), JSON.stringify(outLists));
+
+const famous = outPlayers.filter((p) => p.fame >= 70).length;
+console.log(`teams ${outTeams.length}, players ${outPlayers.length} (fame>=70: ${famous}), lists ${outLists.length} (${outLists.map((l) => `${l.id}:${l.rows.length}`).join(', ')})`);
+console.log(`top 20 fame: ${outPlayers.slice(0, 20).map((p) => `${p.name}(${p.fame})`).join(', ')}`);
 console.log(`warnings: ${warnings.length}`);
 for (const w of warnings.slice(0, 60)) console.log(`  - ${w}`);

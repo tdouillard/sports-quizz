@@ -11,7 +11,8 @@ export function clean(s) {
     t = t.replace(/\{\{(?!\{)([^{}]*)\}\}/g, (_, body) => {
       const parts = body.split('|').map((p) => p.trim());
       const name = parts[0].toLowerCase();
-      if (/^(efn|sfn|cite|refn|notetag|note)/.test(name)) return '';
+      // {{#tag:ref|…|group="nb"}} is a footnote: its last argument ("group=…") must not leak into a cell
+      if (/^(efn|sfn|cite|refn|notetag|note|#tag)/.test(name)) return '';
       if (['small', 'center', 'nowrap', 'nobr', 'sort', 'abbr', 'flagu', 'sortname', 'fb', 'lang', 'dagger', 'flagicon', 'flag', 'flagdeco', 'ill', 'font', 'color', 'fb-rt'].includes(name)) {
         if (name === 'dagger') return '†';
         if (name === 'fb' || name === 'fb-rt') return parts[1] ?? ''; // national team code; trailing number is a sort key

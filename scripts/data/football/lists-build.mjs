@@ -22,6 +22,8 @@ export function seasonOf(text) {
 // Club cell → name: drop title counts, dagger marks, sub-notes.
 export function clubCell(s) {
   const name = String(s)
+    .replace(/\b[a-z-]+\s*=\s*"[^"]*"/gi, '') // leftover attributes: group="nb"
+    .replace(/\bgroup=\S*/gi, '')
     .replace(/\(\s*\d+\s*\)/g, '')
     .replace(/[†‡§*#]/g, '')
     .replace(/\[\[|\]\]/g, '')
@@ -45,7 +47,10 @@ export function dedupeName(s) {
 }
 
 const BAD_CHAMP = /^(-|–|—|n\/a|none|no champion|suspended|title stripped|not held|dissolved)/i;
-const isBad = (s) => !s || BAD_CHAMP.test(s) || s.length > 45 || /stripped|unresolved|no champions|suspended|dissolved|not awarded/i.test(s);
+// A cell that still holds wikitext syntax, or a bare number (a count column read by mistake), is not a club name.
+const JUNK = /[=|{}\[\]<>]/;
+const isBad = (s) => !s || BAD_CHAMP.test(s) || s.length > 45 || JUNK.test(s) || /^\d+$/.test(s.trim())
+  || /stripped|unresolved|no champions|suspended|dissolved|not awarded|title revoked|left unassigned/i.test(s);
 
 // Header column finder (case-insensitive regex over header texts).
 function col(header, re, exclude) {
@@ -58,12 +63,17 @@ export function championRowsFrom(wikitext) {
   for (const t of tables(wikitext)) {
     const head = t.rows[0];
     if (!head || head.length < 3) continue;
-    const s = col(head, /^(season|year|jahr|saison|année|campaign)$/i) === -1 ? col(head, /season|year/i) : col(head, /^(season|year|jahr|saison|année|campaign)$/i);
+    // season column: an exact header, or one that starts with "Season"/"Year" ("Winning seasons" is a count table)
+    const s = col(head, /^(season|year|jahr|saison|année|campaign)$/i) !== -1
+      ? col(head, /^(season|year|jahr|saison|année|campaign)$/i) : col(head, /^(season|year)\b/i);
     const c = col(head, /^(champions?|winners?|meister|vainqueurs?|champion)\b/i, /runner|second|finalist/i);
-    const r = col(head, /runner|second place|finalist/i);
+    // runner-up column, or a "<region> champions" column that plays the same role (1920s table)
+    const r = col(head, /runner|second place|finalist/i) !== -1
+      ? col(head, /runner|second place|finalist/i) : col(head, /\bchampions?$/i, /^(champions?|winners?)$/i);
     if (s < 0 || c < 0 || r < 0) continue;
     for (const row of t.rows.slice(1)) {
       if (row.length <= Math.max(s, c, r)) continue;
+      if (/\d{4}[^,]*,\s*\d{4}/.test(row[s])) continue; // a list of seasons in one cell: not a season row
       const season = seasonOf(row[s]);
       const champion = clubCell(row[c]);
       const runner = clubCell(row[r]);

@@ -1,4 +1,4 @@
-// node --test tests/  (logic grid: solver, generator, clue texts, game state, generated JSON)
+// node --test tests/  (logic grid: solver, deduction, generator with its chain, clue texts, game state, generated JSON)
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync, existsSync } from 'node:fs';
@@ -7,9 +7,9 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
 const G = pathToFileURL(join(ROOT, 'src/games/logic-grid')).href + '/';
-const { buildProblem, enumerate, countSolutions } = await import(G + 'solver.js');
-const { generatePuzzle } = await import(G + 'generate.js');
-const { entityFromTeam, entityFromEdition, assignNicks, text } = await import(G + 'clues.js');
+const { buildProblem, enumerate, countSolutions, deduce } = await import(G + 'solver.js');
+const { generatePuzzle, replayChain } = await import(G + 'generate.js');
+const { entityFromTeam, entityFromEdition, assignNicks, text, displayName } = await import(G + 'clues.js');
 const logic = await import(G + 'logic.js');
 const { mulberry32, hashString, shuffle, pick } = await import(pathToFileURL(join(ROOT, 'src/engine/seed.js')).href);
 
@@ -66,6 +66,14 @@ test('solver agrees with brute force on random unary / binary / lazy constraints
   }
 });
 
+test('deduce: a revealed cell and an allow-list pin the other team; a clash is a contradiction', () => {
+  const p = buildProblem(2, 2, [{ type: 'un', t: 1, allow: new Uint8Array([0, 1, 0, 0]) }]);
+  const r = deduce(p, new Map([[0, 0]]));
+  assert.equal(r.pins.get(1), 1);
+  assert.equal(r.pins.size, 1);
+  assert.equal(deduce(p, new Map([[0, 1]])), null, 'team 0 takes the only cell team 1 may use');
+});
+
 /* ---------- clue texts ---------- */
 
 test('clue texts: templates exist in en, fr and de and have no leftovers', () => {
@@ -92,47 +100,72 @@ test('clue texts: templates exist in en, fr and de and have no leftovers', () =>
 
 /* ---------- generator ---------- */
 
-function gen(sport, seedKey, rows, cols, n) {
+function gen(sport, seedKey, rows, cols) {
   const teams = fixtureTeams(sport);
   const rng = mulberry32(hashString(seedKey));
   const pool = assignNicks(shuffle(rng, teams).slice(0, rows * cols).map(entityFromTeam));
   return generatePuzzle({ id: `t-${seedKey}`, pool, players: fixturePlayers(sport), rows, cols, rng });
 }
 
-test('generator: NBA fixture puzzles have exactly one solution, equal to the layout', () => {
+test('generator: NBA fixture puzzles have one solution (the layout) and a deduction chain reaching every cell', () => {
   for (const key of ['a', 'b', 'c']) {
-    const res = gen('nba', `nba:${key}`, 3, 4, 12);
+    const res = gen('nba', `nba:${key}`, 3, 4);
     assert.ok(res, `no puzzle for ${key}`);
-    const { puzzle, cons } = res;
+    const { puzzle, cons, chain } = res;
     const fin = enumerate(buildProblem(puzzle.rows, puzzle.cols, cons), { limit: 2, keep: true });
     assert.equal(fin.count, 1);
+    assert.ok(replayChain(chain), `chain of ${key} does not reach every cell`);
     const ids = puzzle.cells;
     assert.equal(new Set(ids).size, ids.length);
-    const clued = Object.keys(puzzle.clues).length;
-    assert.ok(clued >= 6 && clued <= 12, `clue count ${clued}`);
-    for (const id of Object.keys(puzzle.clues)) assert.ok(ids.includes(id), 'clue on a tile of the grid');
+    const startHints = puzzle.clues[ids[puzzle.start]] ?? [];
+    assert.ok(startHints.length >= 2 && startHints.length <= 3, 'the start team carries 2 or 3 hints');
+    for (const id of Object.keys(puzzle.clues)) {
+      assert.ok(ids.includes(id), 'clue on a tile of the grid');
+      assert.ok(puzzle.clues[id].length >= 1 && puzzle.clues[id].length <= 3, 'at most 3 hints per team');
+      for (const h of puzzle.clues[id]) assert.ok(h.cells.every((c) => c >= 0 && c < ids.length));
+    }
   }
 });
 
-test('generator: football fixture (15 clubs, 3x5) works too', () => {
-  const res = gen('football', 'football:a', 3, 5, 15);
+test('generator: theme (set) clues are the majority of hints; direct pins are rare', () => {
+  let theme = 0, total = 0, pins = 0;
+  for (const key of ['a', 'b', 'c', 'd']) {
+    const res = gen('nba', `nba:${key}`, 3, 4);
+    theme += res.stats.theme;
+    total += res.stats.clues;
+    pins += res.stats.kinds.at ?? 0;
+  }
+  assert.ok(theme / total >= 0.5, `theme share ${theme}/${total}`);
+  assert.ok(pins / total <= 0.1, `direct pins ${pins}/${total}`);
+});
+
+test('generator: football fixture (3x4 of 15 clubs) gives a chain too', () => {
+  const res = gen('football', 'football:a', 3, 4);
   assert.ok(res);
-  assert.equal(enumerate(buildProblem(3, 5, res.cons), { limit: 2 }).count, 1);
+  assert.equal(enumerate(buildProblem(3, 4, res.cons), { limit: 2 }).count, 1);
+  assert.ok(replayChain(res.chain));
 });
 
 test('generator: deterministic for the same seed', () => {
-  const a = gen('nba', 'same', 3, 4, 12);
-  const b = gen('nba', 'same', 3, 4, 12);
+  const a = gen('nba', 'same', 3, 4);
+  const b = gen('nba', 'same', 3, 4);
   assert.deepEqual(a.puzzle, b.puzzle);
-  const c = gen('nba', 'other', 3, 4, 12);
+  const c = gen('nba', 'other', 3, 4);
   assert.notDeepEqual(a.puzzle.cells, c.puzzle.cells);
 });
 
 test('generator: every clue text is trilingual', () => {
-  const res = gen('nba', 'lang', 3, 4, 12);
-  for (const c of Object.values(res.puzzle.clues)) {
-    for (const lang of ['en', 'fr', 'de']) assert.ok(c[lang] && c[lang].length > 0);
+  const res = gen('nba', 'lang', 3, 4);
+  for (const list of Object.values(res.puzzle.clues)) {
+    for (const c of list) for (const lang of ['en', 'fr', 'de']) assert.ok(c[lang] && c[lang].length > 0);
   }
+});
+
+test('display names: club suffixes and prefixes are dropped ("Brentford F.C." → "Brentford")', () => {
+  assert.equal(displayName('Brentford F.C.'), 'Brentford');
+  assert.equal(displayName('AFC Bournemouth'), 'Bournemouth');
+  assert.equal(displayName('Atlético Madrid'), 'Atlético Madrid');
+  assert.equal(displayName('Arsenal'), 'Arsenal');
 });
 
 test('entities: nicks are unique, editions read as "City year"', () => {
@@ -148,51 +181,67 @@ test('entities: nicks are unique, editions read as "City year"', () => {
 
 /* ---------- game state ---------- */
 
-test('logic state: place, swap, send back, check, hint, win', () => {
-  const puzzle = { id: 'p', rows: 2, cols: 2, cells: ['A', 'B', 'C', 'D'], clues: {} };
-  let s = logic.createState(puzzle, ['D', 'C', 'B', 'A']);
-  s = logic.placeTile(s, 'D', 0);
-  assert.deepEqual(s.cells, ['D', null, null, null]);
-  assert.deepEqual(s.tray, ['C', 'B', 'A']);
-  s = logic.placeTile(s, 'C', 0); // occupant goes back to the tray
-  assert.deepEqual(s.cells, ['C', null, null, null]);
-  assert.ok(s.tray.includes('D'));
-  s = logic.moveTile(s, 0, 1); // move to an empty cell
-  assert.deepEqual(s.cells, [null, 'C', null, null]);
-  s = logic.placeTile(s, 'A', 1); // swap: C goes nowhere (A from tray), C back to tray
-  assert.equal(s.cells[1], 'A');
-  s = logic.returnTile(s, 1);
-  assert.equal(s.cells[1], null);
-  const c1 = logic.check(s, puzzle);
-  assert.equal(c1.state.checks, 1);
-  assert.equal(c1.correct, 0);
-  s = logic.applyHint(s, puzzle);
-  assert.equal(s.cells[0], 'A');
-  assert.equal(s.locked[0], true);
-  assert.equal(s.hints, 1);
-  s = logic.placeTile(s, 'B', 0); // locked: no change
-  assert.equal(s.cells[0], 'A');
-  s = logic.placeTile(s, 'B', 1);
-  s = logic.placeTile(s, 'C', 2);
-  s = logic.placeTile(s, 'D', 3);
-  assert.ok(logic.isSolved(s, puzzle));
-  assert.equal(logic.rankedSeconds({ ...s, elapsed: 90000 }), 90 + 60);
-  assert.equal(logic.fmtTime(754), '12:34');
-  assert.equal(logic.shareText({ sportName: 'NBA', weekKey: '2026-W51', seconds: 754, checks: 2, hints: 0 }),
-    'Daily Games · Logic grid NBA 2026-W51 ✅ in 12:34 · 2 checks · 0 hints');
+test('logic state: start cell is open; guesses reveal or count mistakes; help; hints validate', () => {
+  const puzzle = {
+    id: 'p', rows: 2, cols: 2, start: 0, cells: ['A', 'B', 'C', 'D'],
+    clues: {
+      A: [{ en: 'a', fr: 'a', de: 'a', cells: [1] }],
+      C: [{ en: 'c1', fr: 'c', de: 'c', cells: [1, 3] }, { en: 'c2', fr: 'c', de: 'c', cells: [3] }],
+    },
+  };
+  let s = logic.createState(puzzle);
+  assert.deepEqual(s.revealed, [true, false, false, false]);
+  let hints = logic.hintsOf(s, puzzle);
+  assert.equal(hints.length, 1);
+  assert.equal(hints[0].validated, false);
+
+  let g = logic.guess(s, puzzle, 1, 'C');
+  assert.equal(g.correct, false);
+  assert.equal(g.state.mistakes, 1);
+  assert.deepEqual(g.state.revealed, s.revealed, 'a wrong guess keeps the cell locked');
+
+  g = logic.guess(g.state, puzzle, 1, 'B');
+  assert.equal(g.correct, true);
+  s = g.state;
+  assert.deepEqual(s.order, [0, 1]);
+  hints = logic.hintsOf(s, puzzle);
+  assert.equal(hints[0].validated, true, 'its only cell is found');
+  assert.equal(logic.guess(s, puzzle, 1, 'B').state, s, 'a revealed cell cannot be guessed again');
+
+  s = logic.revealCell(s); // cell 2 = C: two hints, the set clue on cell 3 is still open
+  assert.equal(s.helps, 1);
+  assert.equal(s.revealed[2], true);
+  hints = logic.hintsOf(s, puzzle);
+  assert.deepEqual(hints.map((h) => [h.cell, h.index, h.validated]), [[2, 0, false], [2, 1, false], [0, 0, true]],
+    'open hints first, validated last');
+
+  s = logic.revealCell(s); // cell 3 found: both C hints validate
+  assert.deepEqual(logic.hintsOf(s, puzzle).map((h) => h.validated), [true, true, true]);
+  assert.equal(logic.revealCell(s), null, 'nothing left to reveal');
+  assert.equal(logic.isSolved(s), true);
 });
 
-test('logic state: reveal shows the solution and locks everything', () => {
-  const puzzle = { id: 'p', rows: 1, cols: 2, cells: ['A', 'B'], clues: {} };
-  const s = logic.reveal(logic.createState(puzzle), puzzle);
-  assert.deepEqual(s.cells, ['A', 'B']);
-  assert.deepEqual(s.locked, [true, true]);
+test('logic state: give up reveals everything; time and share text', () => {
+  const puzzle = { id: 'p', rows: 1, cols: 2, start: 0, cells: ['A', 'B'], clues: {} };
+  const s = logic.giveUp(logic.createState(puzzle));
+  assert.deepEqual(s.revealed, [true, true]);
   assert.equal(s.status, 'gaveup');
+  assert.equal(logic.rankedSeconds({ ...s, elapsed: 90000, helps: 1 }), 90 + 60);
+  assert.equal(logic.fmtTime(754), '12:34');
+  assert.equal(logic.shareText({ sportName: 'NBA', weekKey: '2026-W51', seconds: 754, mistakes: 2, helps: 1 }),
+    'Daily Games · Logic grid NBA 2026-W51 ✅ in 12:34 · 2 mistakes · 1 help');
+});
+
+test('logic state: saved progress is used only in the current format and for the same puzzle', () => {
+  const puzzle = { id: 'p', rows: 1, cols: 2, start: 1, cells: ['A', 'B'], clues: {} };
+  const good = logic.createState(puzzle);
+  assert.equal(logic.restoreState(good, puzzle), good);
+  assert.equal(logic.restoreState({ puzzleId: 'p', cells: [null, 'B'], locked: [false, false], tray: ['A'] }, puzzle), null, 'old format');
+  assert.equal(logic.restoreState({ ...good, puzzleId: 'other' }, puzzle), null, 'other puzzle');
+  assert.equal(logic.restoreState(null, puzzle), null);
 });
 
 /* ---------- generated JSON ---------- */
-
-const SPORT_TEAMS = { nba: 'nba', football: 'football' };
 
 function validatePuzzles(puzzles, knownIds, label) {
   assert.ok(Array.isArray(puzzles) && puzzles.length >= 1, `${label}: array`);
@@ -200,14 +249,24 @@ function validatePuzzles(puzzles, knownIds, label) {
   for (const p of puzzles) {
     assert.ok(!ids.has(p.id), `${label}: duplicate id ${p.id}`);
     ids.add(p.id);
-    assert.equal(p.cells.length, p.rows * p.cols, `${p.id}: size`);
-    assert.equal(new Set(p.cells).size, p.cells.length, `${p.id}: a tile used twice`);
-    for (const id of p.cells) assert.ok(knownIds.has(id), `${p.id}: unknown id ${id}`);
+    const N = p.rows * p.cols;
+    assert.equal(p.cells.length, N, `${p.id}: size`);
+    assert.equal(new Set(p.cells).size, N, `${p.id}: a tile used twice`);
+    for (const id of p.cells) assert.ok(knownIds.has(id), `${p.id}: unknown team id ${id}`);
+    for (const id of p.cells) assert.equal(typeof p.nicks?.[id], 'string', `${p.id}: no display name for ${id}`);
+    assert.ok(Number.isInteger(p.start) && p.start >= 0 && p.start < N, `${p.id}: start cell`);
     const keys = Object.keys(p.clues);
-    assert.ok(keys.length <= p.cells.length, `${p.id}: too many clues`);
+    assert.ok(keys.length <= N, `${p.id}: too many clued teams`);
+    assert.ok(p.clues[p.cells[p.start]]?.length >= 2, `${p.id}: the start team carries 2 or 3 hints`);
     for (const id of keys) {
       assert.ok(p.cells.includes(id), `${p.id}: clue on ${id} which is not in the grid`);
-      for (const lang of ['en', 'fr', 'de']) assert.ok(p.clues[id][lang], `${p.id}: ${id} has no ${lang} clue`);
+      const list = p.clues[id];
+      assert.ok(Array.isArray(list) && list.length >= 1 && list.length <= 3, `${p.id}: ${id} has 1 to 3 hints`);
+      for (const c of list) {
+        for (const lang of ['en', 'fr', 'de']) assert.ok(c[lang], `${p.id}: ${id} has no ${lang} clue`);
+        assert.ok(Array.isArray(c.cells) && c.cells.length > 0, `${p.id}: ${id} refers to no cell`);
+        assert.ok(c.cells.every((i) => Number.isInteger(i) && i >= 0 && i < N), `${p.id}: ${id} refers outside the grid`);
+      }
     }
   }
 }
@@ -222,8 +281,9 @@ for (const sport of ['nba', 'football']) {
   });
 }
 
+/* Every team id of a real puzzle must exist in the sport's data (teams.json; editions.json for the Olympics). */
 for (const sport of ['nba', 'football', 'olympics', 'lol']) {
-  test(`real data: puzzles/logic-grid/${sport}.json is valid when both exist`, (t) => {
+  test(`real data: puzzles/logic-grid/${sport}.json is valid and only uses known ids`, (t) => {
     const file = join(ROOT, `puzzles/logic-grid/${sport}.json`);
     const dataFile = join(ROOT, `data/${sport}/teams.json`);
     const editions = join(ROOT, 'data/olympics/editions.json');

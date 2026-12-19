@@ -1,9 +1,11 @@
 # League of Legends esports data
 
 Produces `data/lol/teams.json`, `data/lol/players.json` and `data/lol/lists.json` (format: `docs/DATA.md`).
-Scope: professional play from Season 1 (2011) to the end of 2026: Worlds and MSI, plus the regional leagues
-LCK (incl. OGN / LoL Champions Korea / "The Champions"), LPL, LEC (incl. EU LCS / EMEA Championship), LCS (NA LCS),
-PCS, LCP, LMS, VCS, CBLOL, LJL and LLA (Liga Latinoamérica).
+Scope: professional play from Season 1 (2011) to the end of 2026, limited to the four most famous regional leagues:
+LCK (incl. OGN / LoL Champions Korea / "The Champions"), LPL, LEC (incl. EU LCS / EMEA Championship) and LCS (NA LCS).
+Teams and players must have a stint on one of these four. Worlds and MSI are still read, so the honours of those
+players and teams (Worlds / MSI titles, four-league regional titles) are kept. Other regions (PCS, LCP, LMS, VCS,
+CBLOL, LJL, LLA, CIS, and the rest) are out of scope, even when their teams reached Worlds.
 
 ## Rerun
 
@@ -18,6 +20,9 @@ node scripts/data/lol/spot.mjs [Name ...]   # optional: prints honours, stints a
   retries with backoff). A rerun with the cache takes seconds for the build step and only fetches new pages.
   Delete `scripts/data/lol/.cache/` to force a complete re-download.
 - `build.mjs` needs no network. Re-run it alone after editing `tables.mjs` or the build rules.
+- `filter-major.mjs` applies the scope to existing files without the cache:
+  `node scripts/data/lol/filter-major.mjs`. It post-processes `data/lol/{teams,players,lists}.json` in place
+  (same rules as the end of `build.mjs`, which calls it too). It is idempotent: running it again changes nothing.
 
 ## Sources and attribution
 
@@ -41,11 +46,13 @@ Everything in `data/lol/` comes from these sources through the scripts, apart fr
    pre-season pages are out. Future events (2027 pages with no results yet) are ignored.
 2. **Teams.** Each team page is followed through `RenamedTo` to its current name, so all names of one organisation share
    one team id (`T1` covers "SK Telecom T1"). `id` = `lol-<slug>`. Aliases = former names, Leaguepedia shorts and the
-   extra shorts in `tables.mjs`. `league` / `group` = the regional league where the team played most often, or `other`.
+   extra shorts in `tables.mjs`. `league` / `group` = the regional league where the team played most often. Only
+   teams whose `league` is `lck`, `lpl`, `lec` or `lcs` are kept (`other` and every other region are dropped).
    `active` = not disbanded on Leaguepedia. Team country = Leaguepedia location; when missing, the most common
    nationality of the team's players.
 3. **Players.** Everyone who played a pro game (scoreboard) or won a title. Roster-only names (subs and depth with no
-   game data) are left out to stay under 3,000 players. Coaches, analysts and managers are dropped.
+   game data) are left out to stay under 3,000 players. Coaches, analysts and managers are dropped. Then only players
+   with at least one stint on a kept team (LCK, LPL, LEC, LCS) stay; their stints on other teams are removed.
    `name` = in-game name. Roster links such as `Loop (Caio Almeida)` are split: the IGN is `Loop` and the real name
    goes to `aliases`. `aliases` also holds the Latin real name, the native-script name and former in-game names
    (`NameLeave`). `positions` = the most common roster roles, mapped to top/jungle/mid/bot/support (ADC/Bot → bot).
@@ -54,7 +61,9 @@ Everything in `data/lol/` comes from these sources through the scripts, apart fr
    the country of the org they last played for.
 4. **Honours.**
    - `worlds` and `msi`: everyone on the winning team's roster for that event (the Main Event page where one exists).
+     Kept only when the winner is a kept team (LCK, LPL, LEC, LCS).
    - `regional-title`: everyone on the winner's roster for each split playoffs page; `league` = region code.
+     Kept only for lck, lpl, lec and lcs.
    - `worlds-finals-mvp` is **not** produced (see Known gaps).
 5. **Stats.** `worldsAppearances` = Worlds events with a roster spot. `games`, `kda` = (K+A)/max(D,1) and `winRate`
    come from `ScoreboardPlayers` over in-scope events, grouped by in-game name. These are as complete as Leaguepedia's
@@ -62,12 +71,14 @@ Everything in `data/lol/` comes from these sources through the scripts, apart fr
 6. **Signature champions** = the three most-played champions in pro games, normalised to Data Dragon names.
 7. **Fame** (0–100) comes from an editorial score, then a rank-anchored scale: score = 15 per Worlds title,
    6 per MSI title, 2 per Worlds appearance, 3 per regional title, 0.5 per year in major leagues, and up to 10 for games.
-   Rank 1 → 100, rank 200 → 70, rank 600 → 50, last → 0 (piecewise linear). So about 200 players are ≥ 70 and about 600
-   are ≥ 50, with few ties at the top.
+   The score uses the scoped stints and honours only. Rank 1 → 100, rank 200 → 70, rank 600 → 50, last → 0 (piecewise
+   linear). The ranks are absolute, so about 200 players are ≥ 70 and about 600 are ≥ 50 in the scoped pool, with few
+   ties at the top. Implemented in `filter-major.mjs` (`applyMajorScope`), which `build.mjs` also calls.
 8. **Lists.**
    - `lol-worlds-finals` and `lol-msi-finals`: year, winner, runner-up. The finals are ordered by year.
-   - `lol-lck-champions`, `lol-lpl-champions`, `lol-lec-champions`, `lol-lcs-champions`, `lol-cblol-champions`,
-     `lol-vcs-champions`: the winner of each split playoffs (Road-to-MSI, play-in, lock-in and showdown events excluded).
+   - `lol-lck-champions`, `lol-lpl-champions`, `lol-lec-champions`, `lol-lcs-champions`: the winner of each split
+     playoffs (Road-to-MSI, play-in, lock-in and showdown events excluded). CBLOL, VCS and other regional lists are not
+     produced.
    - Accepted answers for a row = every name the winning org used, its Leaguepedia short and its aliases. So "T1" fills the
      2013, 2015, 2016, 2023, 2024 and 2025 Worlds rows alike.
    - **No Score column.** Final scores derived from ScoreboardGames were wrong in checks (for example 2024 Worlds came
@@ -88,8 +99,11 @@ Everything in `data/lol/` comes from these sources through the scripts, apart fr
 - **Worlds Finals MVP**: no MVP table is fetched, so there are no `worlds-finals-mvp` honours and no MVP list.
 - **Final scores**: not published (see the lists section). A correct score needs per-series data or a cross-check.
 - **`founded`**: not set (Leaguepedia's team table has no founding year).
-- **Out-of-scope leagues**: players who only appeared in CIS, Turkish, MENA, Oceanic, Vietnamese or Latin regional
-  leagues are excluded, unless they reached Worlds or MSI.
+- **Out-of-scope leagues**: players whose only stints are outside LCK, LPL, LEC and LCS are excluded, even when they
+  reached Worlds or MSI with a team from another region (the Worlds and MSI honours of those teams are dropped too).
+  Those players and teams are removed by `filter-major.mjs`.
+- **Worlds and MSI honours**: Worlds 2012 (Taipei Assassins) and other winners from outside the four leagues have no
+  kept team, so the event still appears in the finals list but no player holds that title in this data.
 - **Regional champions**: only splits with a playoffs page are counted. Leagues that decided titles on standings alone
   are missing.
 - **Team colours and city coordinates**: approximations (see above).

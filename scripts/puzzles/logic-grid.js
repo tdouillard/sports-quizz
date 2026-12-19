@@ -11,7 +11,17 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..', '..');
 const GAME = pathToFileURL(join(ROOT, 'src/games/logic-grid/')).href;
 const { generatePuzzle, failureReason } = await import(GAME + 'generate.js');
-const { entityFromTeam, entityFromEdition, assignNicks } = await import(GAME + 'clues.js');
+const { entityFromTeam, entityFromEdition, assignNicks, displayName } = await import(GAME + 'clues.js');
+
+/* Player-career sets ("All of X's teams are in row B") only use well-known players. Same rule for every sport. */
+const PLAYER_FAME = 85;
+/* Mixed pools (20 tiles): the top 5 football leagues with 4 clubs each, the 4 LoL regions with 5 teams each. Each puzzle
+   draws from the `candidates` best-known per league. Football country = the league's country (England, not "UK"). */
+const MIXED = {
+  football: { leagues: ['eng', 'esp', 'ita', 'ger', 'fra'], perLeague: 4, candidates: 8 },
+  lol: { leagues: ['lck', 'lpl', 'lcs', 'lec'], perLeague: 5, candidates: 7 },
+};
+const FOOTBALL_COUNTRY = { eng: 'gb-eng', esp: 'es', ita: 'it', ger: 'de', fra: 'fr' };
 const { mulberry32, hashString, shuffle } = await import(pathToFileURL(join(ROOT, 'src/engine/seed.js')).href);
 
 const args = Object.fromEntries(process.argv.slice(2).flatMap((a, i, all) => {
@@ -24,8 +34,8 @@ const fixtures = /fixtures/.test(dataDir);
 const COUNT = Number(args.count || 64);
 const SPORTS = (args.sport || 'nba,football,olympics,lol').split(',');
 
-/* Grid shapes by number of tiles (rows × cols). */
-const GRIDS = [[30, [6, 5]], [20, [4, 5]], [18, [3, 6]], [16, [4, 4]], [15, [3, 5]], [12, [3, 4]], [10, [2, 5]], [9, [3, 3]], [8, [2, 4]], [6, [2, 3]]];
+/* Grid shapes by number of tiles (rows × cols). 5 × 4 is the default: four columns stay legible at 360 px. */
+const GRIDS = [[20, [5, 4]], [16, [4, 4]], [12, [4, 3]], [9, [3, 3]], [6, [2, 3]]];
 const gridFor = (n) => GRIDS.find(([size]) => size <= n);
 
 const readJSON = async (rel) => {
@@ -44,18 +54,33 @@ async function poolsFor(sport) {
   }
   const teams = ((await readJSON(`${sport}/teams.json`)) || []).filter((t) => t.active !== false);
   if (!teams.length) return null;
-  const players = ((await readJSON(`${sport}/players.json`)) || []).filter((p) => (p.fame ?? 0) >= 60);
+  const allPlayers = (await readJSON(`${sport}/players.json`)) || [];
+  const players = allPlayers.filter((p) => (p.fame ?? 0) >= PLAYER_FAME);
   const byLeague = (leagues) => teams.filter((t) => leagues.includes(t.league));
   let pools = [];
   if (sport === 'nba') pools = [{ label: 'nba', ents: teams }];
-  if (sport === 'football') {
-    pools = ['eng', 'esp', 'ita', 'ger', 'fra'].map((l) => ({ label: l, ents: byLeague([l]) })).filter((p) => p.ents.length >= 8);
-  }
-  if (sport === 'lol') {
-    pools = [['lck', 'lec'], ['lck', 'lpl']].map((ls) => ({ label: ls.join('+'), ents: byLeague(ls) })).filter((p) => p.ents.length >= 8);
+  if (sport === 'football' || sport === 'lol') {
+    // a mixed pool: the same number of clubs / teams from each league, so league and country sets exist (each set
+    // is then exactly a line long). "Famous" = how many well-known players (fame ≥ 60) had a stint there: clubs and
+    // teams carry no fame field.
+    const famous = new Map();
+    for (const p of allPlayers) {
+      if ((p.fame ?? 0) < 60) continue;
+      for (const id of new Set((p.stints || []).map((s) => s.teamId))) famous.set(id, (famous.get(id) ?? 0) + 1);
+    }
+    const { leagues, perLeague, candidates } = MIXED[sport];
+    const ents = leagues.flatMap((l) => byLeague([l])
+      .sort((a, b) => (famous.get(b.id) ?? 0) - (famous.get(a.id) ?? 0) || (a.id < b.id ? -1 : 1))
+      .slice(0, candidates)
+      .map((t) => ({
+        ...entityFromTeam(t),
+        nick: sport === 'football' ? displayName(t.name) : entityFromTeam(t).nick,
+        country: sport === 'football' ? FOOTBALL_COUNTRY[l] : t.country,
+      })));
+    return { target: 20, pools: [{ label: sport, ents, perLeague }], players };
   }
   if (!pools.length) pools = [{ label: 'all', ents: teams }];
-  return { target: sport === 'nba' ? 30 : 20, pools: pools.map((p) => ({ ...p, ents: p.ents.map(entityFromTeam) })), players };
+  return { target: 20, pools: pools.map((p) => ({ ...p, ents: p.ents.map(entityFromTeam) })), players };
 }
 
 async function buildSport(sport) {
@@ -67,7 +92,7 @@ async function buildSport(sport) {
   const t0 = Date.now();
   let failures = 0;
   const kinds = {};
-  let clueSum = 0, unclued = 0;
+  let clueSum = 0, teamSum = 0, theme = 0, initial = 0, startSum = 0;
   for (let i = 0; i < COUNT; i++) {
     const pool = usable[i % usable.length];
     const size = Math.min(info.target, pool.ents.length);
@@ -75,7 +100,11 @@ async function buildSport(sport) {
     let res = null;
     for (let retry = 0; retry < 6 && !res; retry++) {
       const rng = mulberry32(hashString(`logic-grid:${sport}:${i}:${retry}`));
-      const ents = assignNicks(shuffle(rng, pool.ents).slice(0, N).map((e) => ({ ...e })));
+      // a mixed pool draws the same number of clubs from each league; otherwise a plain random sample
+      const drawn = pool.perLeague
+        ? [...new Set(pool.ents.map((e) => e.league))].flatMap((l) => shuffle(rng, pool.ents.filter((e) => e.league === l)).slice(0, pool.perLeague))
+        : shuffle(rng, pool.ents).slice(0, N);
+      const ents = assignNicks(drawn.map((e) => ({ ...e })));
       const ids = new Set(ents.map((e) => e.id));
       const players = info.players.filter((p) => (p.stints || []).every((s) => ids.has(s.teamId)));
       const id = `${sport}-${String(i + 1).padStart(3, '0')}`;
@@ -85,7 +114,10 @@ async function buildSport(sport) {
     if (!res) throw new Error(`${sport} #${i + 1}: no unique grid after retries (${failureReason()})`);
     puzzles.push(res.puzzle);
     clueSum += res.stats.clues;
-    unclued += res.stats.unclued;
+    teamSum += res.stats.teams;
+    theme += res.stats.theme;
+    initial += res.stats.initial;
+    startSum += res.stats.startHints;
     for (const [k, n] of Object.entries(res.stats.kinds)) kinds[k] = (kinds[k] ?? 0) + n;
   }
   const outDir = join(ROOT, 'puzzles/logic-grid', fixtures ? 'fixtures' : '');
@@ -93,8 +125,8 @@ async function buildSport(sport) {
   const outFile = join(outDir, `${sport}.json`);
   await writeFile(outFile, JSON.stringify(puzzles));
   const secs = ((Date.now() - t0) / 1000).toFixed(1);
-  console.log(`${sport}: ${puzzles.length} puzzles → ${outFile} in ${secs}s (retries ${failures}, avg clues ${(clueSum / puzzles.length).toFixed(1)}, unclued ${unclued}, pools ${usable.map((p) => `${p.label}:${p.ents.length}`).join(' ')})`);
-  console.log(`  clue kinds: ${Object.entries(kinds).sort((a, b) => b[1] - a[1]).map(([k, n]) => `${k} ${n}`).join(', ')}`);
+  console.log(`${sport}: ${puzzles.length} puzzles → ${outFile} in ${secs}s (retries ${failures}, hints ${(clueSum / puzzles.length).toFixed(1)} per grid (${(clueSum / teamSum).toFixed(2)} per hinted team, ${(startSum / puzzles.length).toFixed(1)} on the start cell); pools ${usable.map((p) => `${p.label}:${p.ents.length}`).join(' ')})`);
+  console.log(`  theme (set) share ${(100 * theme / clueSum).toFixed(0)}% (name-initial sets ${(100 * initial / clueSum).toFixed(0)}%); clue kinds: ${Object.entries(kinds).sort((a, b) => b[1] - a[1]).map(([k, n]) => `${k} ${n} (${(100 * n / clueSum).toFixed(0)}%)`).join(', ')}`);
 }
 
 for (const sport of SPORTS) await buildSport(sport);

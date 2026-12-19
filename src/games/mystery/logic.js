@@ -3,8 +3,8 @@
 
 import { pick } from '../../engine/seed.js';
 
-export const MAX_GUESSES = 8;
-export const HINT_AFTER = 4;
+/** Hints a player may use per game. Each one reveals one attribute not yet found. */
+export const MAX_HINTS = 3;
 /** Daily answers need at least this many famous players, else the pool widens to fame ≥ 50. */
 export const MIN_DAILY_POOL = 10;
 
@@ -36,30 +36,43 @@ export function evaluateGuess(guess, answer, data, attrs) {
 
 export const isWin = (guess, answer) => guess.id === answer.id;
 
-/** The attribute revealed by the hint: first by hintRank that the answer has data for. */
-export function hintFor(answer, data, attrs) {
+/** Attribute keys that some guess already matched exactly (status 'ok'). guessRows: evaluateGuess() results. */
+export function foundKeys(guessRows) {
+  return new Set(guessRows.flat().filter((c) => c.status === 'ok').map((c) => c.key));
+}
+
+/**
+ * The next hint: the attribute with the lowest hintRank that the answer has data for, that no guess has matched
+ * yet (foundKeys) and that was not hinted already (hintedKeys). Returns the attribute, or null when none is left.
+ */
+export function hintFor(answer, data, attrs, foundKeysIn = [], hintedKeys = []) {
+  const found = new Set(foundKeysIn), hinted = new Set(hintedKeys);
   return attrs
-    .filter((a) => a.hintRank != null && a.value(answer, data) != null)
+    .filter((a) => a.hintRank != null && !found.has(a.key) && !hinted.has(a.key) && a.value(answer, data) != null)
     .sort((x, y) => x.hintRank - y.hintRank)[0] ?? null;
 }
 
-/** One line per guess of coloured squares, after a header line. guessRows: array of evaluateGuess() results. */
-export function shareText({ sportName, puzzleNo, guessRows, won, hinted, max = MAX_GUESSES }) {
-  const score = won ? `${guessRows.length}/${max}` : `X/${max}`;
-  const head = `Daily Games · Mystery player ${sportName} #${puzzleNo} ${score}${hinted ? ' 💡' : ''}`;
+/**
+ * Header line, then one line of coloured squares per guess. The score is the number of guesses, with no
+ * maximum; a given-up game gets the same header, its last line just has no all-green row.
+ */
+export function shareText({ sportName, puzzleNo, guessRows, hints = 0 }) {
+  const n = guessRows.length;
+  const head = `Daily Games · Mystery player ${sportName} #${puzzleNo} ${n} ${n === 1 ? 'guess' : 'guesses'}${hints ? ` 💡×${hints}` : ''}`;
   const lines = guessRows.map((row) => row.map((c) => SQUARE[c.status] ?? SQUARE.bad).join(''));
   return [head, ...lines].join('\n');
 }
 
-/** The object passed to ctx.finish (the summary node is added by the page). */
-export function buildResult({ answer, guessRows, won, hinted, puzzleNo, sportName }) {
+/** The object passed to ctx.finish (the summary node is added by the page). Score = number of guesses. */
+export function buildResult({ answer, guessRows, won, hints = 0, puzzleNo, sportName }) {
   const result = {
     won,
-    score: won ? guessRows.length : 'X',
+    score: guessRows.length,
     higherIsBetter: false,
     answer: answer.name,
-    shareText: shareText({ sportName, puzzleNo, guessRows, won, hinted }),
+    shareText: shareText({ sportName, puzzleNo, guessRows, hints }),
   };
+  // only a win ranks as a best; a given-up game records no numeric result
   if (won) result.numeric = guessRows.length;
   return result;
 }

@@ -1,113 +1,89 @@
-/* Logic grid game state (pure, no DOM; importable from Node).
-   state = { puzzleId, cells: (teamId|null)[], locked: boolean[], tray: teamId[], checks, hints, elapsed (ms),
-             started, status: 'playing' | 'won' | 'gaveup' }
-   Invariant: every team id of the puzzle is either in cells or in tray. Cells hold solution-independent placements;
-   only the checks and hints look at puzzle.cells (the solution, row-major). */
+/* Logic grid state (pure, no DOM; importable from Node).
+   state = { v, puzzleId, revealed: boolean[] (per cell), order: cell[] (reveal order), mistakes, helps,
+             elapsed (ms), started, status: 'playing' | 'won' | 'gaveup' }
+   Rules: the start cell is revealed from the beginning. A guess on a locked cell reveals it when right and counts a
+   mistake when wrong. A revealed team shows its hint (puzzle.clues[team]). A hint is validated (used up) once every
+   cell it refers to is revealed. Only the guess / help / give-up functions change the state. */
 
-export const MAX_CHECKS = 3;
-export const HINT_PENALTY_SECONDS = 60;
+export const STATE_VERSION = 2;
+export const HELP_PENALTY_SECONDS = 60;
 
-export function createState(puzzle, trayOrder = puzzle.cells) {
-  const N = puzzle.cells.length;
+export function createState(puzzle) {
   return {
+    v: STATE_VERSION,
     puzzleId: puzzle.id,
-    cells: new Array(N).fill(null),
-    locked: new Array(N).fill(false),
-    tray: trayOrder.slice(),
-    checks: 0,
-    hints: 0,
+    revealed: puzzle.cells.map((_, c) => c === puzzle.start),
+    order: [puzzle.start],
+    mistakes: 0,
+    helps: 0,
     elapsed: 0,
     started: false,
     status: 'playing',
   };
 }
 
+/** A saved state is used only when it has this format, belongs to this puzzle and has the right shape; else null. */
+export function restoreState(saved, puzzle) {
+  if (!saved || saved.v !== STATE_VERSION || saved.puzzleId !== puzzle.id) return null;
+  if (!Array.isArray(saved.revealed) || saved.revealed.length !== puzzle.cells.length || !Array.isArray(saved.order)) return null;
+  if (!saved.revealed[puzzle.start]) return null;
+  return saved;
+}
+
 const playing = (s) => s.status === 'playing';
+const open = (s, cell) => {
+  const revealed = s.revealed.slice();
+  revealed[cell] = true;
+  return { ...s, revealed, order: [...s.order, cell], started: true };
+};
 
-/** Puts a tray tile (or a tile moved from another cell) into `cell`. A tile already there goes back to the tray,
-    or into the source cell when the move was a swap. */
-export function placeTile(s, teamId, cell) {
-  if (!playing(s) || s.locked[cell]) return s;
-  const from = s.cells.indexOf(teamId);
-  if (from === cell) return s;
-  if (from >= 0 && s.locked[from]) return s;
-  const cells = s.cells.slice();
-  const tray = s.tray.filter((x) => x !== teamId);
-  if (from >= 0) cells[from] = null;
-  const occupant = cells[cell];
-  cells[cell] = teamId;
-  if (occupant) {
-    if (from >= 0) cells[from] = occupant;
-    else tray.push(occupant);
-  }
-  return { ...s, cells, tray, started: true };
+/** Guess the team of a locked cell. Returns { state, correct }: a wrong guess only adds a mistake. */
+export function guess(s, puzzle, cell, teamId) {
+  if (!playing(s) || s.revealed[cell] || !puzzle.cells.includes(teamId)) return { state: s, correct: false };
+  if (puzzle.cells[cell] === teamId) return { state: open(s, cell), correct: true };
+  return { state: { ...s, mistakes: s.mistakes + 1, started: true }, correct: false };
 }
 
-/** Moves the tile of `from` to `to` (swap when `to` is taken). */
-export function moveTile(s, from, to) {
-  const id = s.cells[from];
-  if (!id) return s;
-  return placeTile(s, id, to);
-}
-
-/** Sends the tile of `cell` back to the tray. */
-export function returnTile(s, cell) {
-  if (!playing(s) || s.locked[cell] || !s.cells[cell]) return s;
-  const cells = s.cells.slice();
-  const id = cells[cell];
-  cells[cell] = null;
-  return { ...s, cells, tray: [...s.tray, id] };
-}
-
-export function correctCount(s, puzzle) {
-  let n = 0;
-  puzzle.cells.forEach((id, c) => { if (s.cells[c] === id) n++; });
-  return n;
-}
-
-export const isSolved = (s, puzzle) => correctCount(s, puzzle) === puzzle.cells.length;
-
-/** One check: the number of correct tiles, and the state with one check used. */
-export function check(s, puzzle) {
-  return { state: { ...s, checks: s.checks + 1 }, correct: correctCount(s, puzzle) };
-}
-
-/**
- * Hint: the first wrong cell (row-major) receives its correct team and is locked. Returns the new state, or null
- * when nothing is left to hint.
- */
-export function applyHint(s, puzzle) {
+/** Help: reveals the first locked cell (row-major) for one minute. Null when nothing is left to reveal. */
+export function revealCell(s) {
   if (!playing(s)) return null;
-  const c = puzzle.cells.findIndex((id, i) => s.cells[i] !== id);
-  if (c < 0) return null;
-  const id = puzzle.cells[c];
-  const cells = s.cells.slice();
-  const locked = s.locked.slice();
-  const tray = s.tray.filter((x) => x !== id);
-  const from = cells.indexOf(id);
-  if (from >= 0) cells[from] = null;
-  const occupant = cells[c];
-  cells[c] = id;
-  if (occupant) {
-    if (from >= 0) cells[from] = occupant;
-    else tray.push(occupant);
-  }
-  locked[c] = true;
-  return { ...s, cells, locked, tray, hints: s.hints + 1, started: true };
+  const cell = s.revealed.indexOf(false);
+  if (cell < 0) return null;
+  return { ...open(s, cell), helps: s.helps + 1 };
 }
 
-/** Gives up: every cell shows the solution, all locked. */
-export function reveal(s, puzzle) {
-  return { ...s, cells: puzzle.cells.slice(), locked: puzzle.cells.map(() => true), tray: [], status: 'gaveup' };
+/** Gives up: every cell is revealed (the solution shows). */
+export function giveUp(s) {
+  const rest = s.revealed.flatMap((r, c) => (r ? [] : [c]));
+  return { ...s, revealed: s.revealed.map(() => true), order: [...s.order, ...rest], status: 'gaveup' };
 }
 
 export function markWon(s) {
   return { ...s, status: 'won' };
 }
 
-/** Seconds that count for the ranking: time + 1 minute per hint. */
+export const isSolved = (s) => s.revealed.every(Boolean);
+export const foundCount = (s) => s.revealed.filter(Boolean).length;
+
+/**
+ * Hints visible now: every hint of every revealed team, in the order the teams were found. A hint is validated (used
+ * up) once every cell it refers to is revealed; validated hints go last. index = position among the cell's hints.
+ */
+export function hintsOf(s, puzzle) {
+  const all = s.order.flatMap((cell) => (puzzle.clues[puzzle.cells[cell]] ?? []).map((clue, index) => ({
+    cell,
+    index,
+    team: puzzle.cells[cell],
+    text: { en: clue.en, fr: clue.fr, de: clue.de },
+    refs: clue.cells,
+    validated: clue.cells.every((c) => s.revealed[c]),
+  })));
+  return [...all.filter((h) => !h.validated), ...all.filter((h) => h.validated)];
+}
+
+/** Seconds that count for the ranking: time + 1 minute per help. */
 export function rankedSeconds(s) {
-  return Math.round(s.elapsed / 1000) + HINT_PENALTY_SECONDS * s.hints;
+  return Math.round(s.elapsed / 1000) + HELP_PENALTY_SECONDS * s.helps;
 }
 
 /** m:ss (or h:mm:ss from one hour). */
@@ -117,6 +93,6 @@ export function fmtTime(totalSeconds) {
   return h ? `${h}:${String(m).padStart(2, '0')}:${sec}` : `${m}:${sec}`;
 }
 
-export function shareText({ sportName, weekKey, seconds, checks, hints }) {
-  return `Daily Games · Logic grid ${sportName} ${weekKey} ✅ in ${fmtTime(seconds)} · ${checks} checks · ${hints} hints`;
+export function shareText({ sportName, weekKey, seconds, mistakes, helps }) {
+  return `Daily Games · Logic grid ${sportName} ${weekKey} ✅ in ${fmtTime(seconds)} · ${mistakes} mistakes · ${helps} help${helps === 1 ? '' : 's'}`;
 }
