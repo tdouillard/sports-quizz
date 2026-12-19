@@ -1,7 +1,8 @@
 # Daily Games
 
 [![Hub](https://img.shields.io/badge/listed%20on-Hub-5b6cff)](https://tdouillard.github.io/hub/)
-[![codecov](https://codecov.io/gh/tdouillard/sports-quizz/graph/badge.svg)](https://codecov.io/gh/tdouillard/sports-quizz)
+[![tests](https://img.shields.io/endpoint?url=https%3A%2F%2Fraw.githubusercontent.com%2Ftdouillard%2Fsports-quizz%2Fbadges%2Ftests.json)](https://github.com/tdouillard/sports-quizz/actions/workflows/ci.yml)
+[![coverage](https://img.shields.io/endpoint?url=https%3A%2F%2Fraw.githubusercontent.com%2Ftdouillard%2Fsports-quizz%2Fbadges%2Fcoverage.json)](https://github.com/tdouillard/sports-quizz/actions/workflows/ci.yml)
 [![CI](https://github.com/tdouillard/sports-quizz/actions/workflows/ci.yml/badge.svg)](https://github.com/tdouillard/sports-quizz/actions/workflows/ci.yml)
 
 <!-- hub: kind=game icon=trophy en="Daily sports and esports quiz mini-games" fr="Mini-jeux quiz quotidiens sur le sport et l’esport" de="Tägliche Quiz-Minispiele zu Sport und E-Sport" -->

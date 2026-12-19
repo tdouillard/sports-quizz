@@ -3,7 +3,7 @@
 ## Commands
 - Install: `npm install` (there are no dependencies; don't commit the empty `package-lock.json` it creates)
 - Run: `npm start` (port 3030, override with `PORT`; `?data=fixtures` uses the test data)
-- Test: `npm test` (must pass before every commit); coverage: `npm run coverage` (writes `lcov.info`)
+- Test: `npm test` (must pass before every commit); coverage: `npm run coverage` (writes `lcov.info`); CI runs `npm run test:ci` (also writes `junit.xml` for the Hub test badges)
 - Data validation: `npm run check:data`
 - Generators: `npm run pages`, `npm run puzzles`, `npm run maps` (outputs are committed)
 - Lint / format: none configured
@@ -16,6 +16,7 @@
 - `index.html` and `play/*/index.html` are generated from `src/registry.js` by `npm run pages`: don't edit them by hand.
 
 ## Conventions
+- Default branch is `dev`: branch from `dev`, open PRs into `dev` (there is no `main`).
 - Conventional Commits, one topic per PR.
 - No new dependency without a reason in the PR.
 - Tests are `node --test` files in `tests/`, using fixtures from `tests/fixtures/`.
