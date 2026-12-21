@@ -25,6 +25,11 @@
 .hl-card .monogram--lg { width: 64px; height: 64px; font-size: 18px; border-radius: 16px; }
 .hl-name { font-size: clamp(18px, 4.5vw, 22px); overflow-wrap: anywhere; }
 .hl-meta { color: var(--pb-mute); font-size: var(--pb-fs-sm); font-weight: 700; overflow-wrap: anywhere; }
+.hl-country { display: inline-flex; align-items: center; gap: var(--pb-s2); }
+/* career: seasons, positions and clubs, under the country (small, so the value stays the focus) */
+.hl-career { display: grid; gap: 2px; font-size: var(--pb-fs-xs); font-weight: 600; color: var(--pb-mute); overflow-wrap: anywhere; }
+.hl-career__years { color: var(--pb-text); font-weight: 800; font-size: var(--pb-fs-sm); }
+.hl-career__clubs { line-height: 1.3; }
 .hl-stat {
   display: grid; justify-items: center; gap: 2px; min-width: 150px; margin-top: var(--pb-s2);
   padding: var(--pb-s3) var(--pb-s4); border-radius: var(--pb-r1); background: var(--pb-bg); box-shadow: var(--pb-inset);
@@ -56,6 +61,7 @@
   .hl-slot { padding: var(--pb-s1) 0; }
   .hl-card { padding: var(--pb-s4); grid-template-columns: auto 1fr; justify-items: start; text-align: left; align-items: center; }
   .hl-card .monogram--lg { grid-row: span 2; width: 52px; height: 52px; font-size: 15px; }
+  .hl-career { grid-column: 1 / -1; text-align: left; }
   .hl-stat { grid-column: 1 / -1; justify-items: start; }
   .hl-value { font-size: 30px; }
 }

@@ -22,6 +22,7 @@ const PALETTE = [['#3554d6', '#ffffff'], ['#c9551b', '#ffffff'], ['#1f8a4c', '#f
 addStrings({
   en: {
     'higher-lower.higher': 'Higher', 'higher-lower.lower': 'Lower', 'higher-lower.streak': 'Streak {n}', 'higher-lower.best': 'Best {n}',
+    'higher-lower.now': 'now',
     'higher-lower.hint': 'Equal values count as right. Keys: ↑ higher, ↓ lower.',
     'higher-lower.right': 'Right!', 'higher-lower.wrong': 'Wrong: it was {value}.',
     'higher-lower.over': 'Run over at a streak of {n}.', 'higher-lower.perfect': 'Perfect: all {n} right!',
@@ -42,6 +43,7 @@ addStrings({
   },
   fr: {
     'higher-lower.higher': 'Plus', 'higher-lower.lower': 'Moins', 'higher-lower.streak': 'Série {n}', 'higher-lower.best': 'Record {n}',
+    'higher-lower.now': 'auj.',
     'higher-lower.hint': 'Une égalité compte comme juste. Touches : ↑ plus, ↓ moins.',
     'higher-lower.right': 'Juste !', 'higher-lower.wrong': 'Raté : c’était {value}.',
     'higher-lower.over': 'Partie terminée à {n} de suite.', 'higher-lower.perfect': 'Parfait : les {n} bonnes réponses !',
@@ -62,6 +64,7 @@ addStrings({
   },
   de: {
     'higher-lower.higher': 'Höher', 'higher-lower.lower': 'Tiefer', 'higher-lower.streak': 'Serie {n}', 'higher-lower.best': 'Rekord {n}',
+    'higher-lower.now': 'heute',
     'higher-lower.hint': 'Gleiche Werte zählen als richtig. Tasten: ↑ höher, ↓ tiefer.',
     'higher-lower.right': 'Richtig!', 'higher-lower.wrong': 'Falsch: es waren {value}.',
     'higher-lower.over': 'Spiel vorbei bei einer Serie von {n}.', 'higher-lower.perfect': 'Perfekt: alle {n} richtig!',
@@ -98,6 +101,19 @@ function avatar(entry) {
 
 const formatValue = (v) => Number(v).toLocaleString(getLang());
 
+/** Career line of a card: seasons, positions and clubs (the first three clubs, then how many more). */
+function careerNodes(career) {
+  if (!career) return [];
+  const years = career.to == null ? `${career.from}–${t('higher-lower.now')}`
+    : (career.to === career.from ? `${career.from}` : `${career.from}–${career.to}`);
+  const clubs = career.clubs.slice(0, 3);
+  const more = career.clubs.length - clubs.length;
+  const lines = [el('p', { class: 'hl-career__years' }, years)];
+  if (career.positions.length) lines.push(el('p', { class: 'hl-career__pos' }, career.positions.join(' · ')));
+  if (clubs.length) lines.push(el('p', { class: 'hl-career__clubs' }, clubs.join(', ') + (more > 0 ? ` +${more}` : '')));
+  return [el('div', { class: 'hl-career' }, lines)];
+}
+
 /** One card. revealed: the value is shown (left card, or the right card after the answer). */
 function card(entry, metric, revealed) {
   const lang = getLang();
@@ -107,7 +123,10 @@ function card(entry, metric, revealed) {
   return el('article', { class: 'card hl-card' },
     avatar(entry),
     el('h3', { class: 'hl-name' }, entry.name),
-    el('p', { class: 'hl-meta' }, entry.nationality ? `${flag(entry.nationality)} ${countryName(entry.nationality, lang)}` : ''),
+    el('p', { class: 'hl-meta' }, entry.nationality
+      ? el('span', { class: 'hl-country' }, flag(entry.nationality), el('span', {}, countryName(entry.nationality, lang)))
+      : ''),
+    ...careerNodes(entry.career),
     el('div', { class: 'hl-stat' }, value, el('span', { class: 'hl-unit' }, t(metric.unit))));
 }
 
@@ -119,7 +138,9 @@ bootGame({
     const data = await loadSport(ctx.sport);
     const refYear = Number(ctx.dateKey.slice(0, 4));
     const editions = data.extra?.editions ? [...data.extra.editions.values()] : [];
-    const run = createRun({ players: data.players, sport: ctx.sport, mode: ctx.mode, rng: ctx.rng, refYear, editions });
+    const run = createRun({
+      players: data.players, sport: ctx.sport, mode: ctx.mode, rng: ctx.rng, refYear, editions, teamById: data.teamById,
+    });
     if (!run) throw new Error(`${GAME}: not enough ${ctx.sport} data`);
     const daily = ctx.mode === 'daily';
     const { metric } = run;

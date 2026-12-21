@@ -9,8 +9,24 @@ export const WIN_STREAK = 10; // a daily run counts as won from this streak
 export const EQUAL_CAP = 0.2; // at most 20 % of the pairs may have identical values
 
 /**
- * Entries { id, name, nationality, value } for one metric. Daily prefers famous players (fame ≥ 50), then widens
- * to ≥ 30 and to everyone when there are too few; practice starts at ≥ 30.
+ * Career facts shown on a card: first and last season, positions and clubs (names, in career order, no repeats).
+ * to is null while the career is still running (open). Null when the player has no dated career.
+ */
+export function careerOf(p, teamById) {
+  const stints = Array.isArray(p.stints) ? p.stints.filter((s) => Number.isFinite(s.from)) : [];
+  if (!stints.length) return null;
+  const open = stints.some((s) => s.to == null);
+  return {
+    from: Math.min(...stints.map((s) => s.from)),
+    to: open ? null : Math.max(...stints.map((s) => s.to)),
+    positions: Array.isArray(p.positions) ? p.positions : [],
+    clubs: [...new Set(stints.map((s) => s.teamId))].map((id) => teamById?.get(id)?.name ?? id),
+  };
+}
+
+/**
+ * Entries { id, name, nationality, value, career } for one metric. Daily prefers famous players (fame ≥ 50), then
+ * widens to ≥ 30 and to everyone when there are too few; practice starts at ≥ 30.
  */
 export function buildPool(players, metric, ctx, mode = 'daily') {
   const steps = mode === 'practice' ? [30, 0] : [50, 30, 0];
@@ -20,7 +36,11 @@ export function buildPool(players, metric, ctx, mode = 'daily') {
     for (const p of players) {
       if ((p.fame ?? 0) < min) continue;
       const value = metricValue(metric, p, ctx);
-      if (value != null) entries.push({ id: p.id, name: p.name, nationality: p.nationality?.[0] ?? null, value });
+      if (value != null) {
+        entries.push({
+          id: p.id, name: p.name, nationality: p.nationality?.[0] ?? null, value, career: careerOf(p, ctx.teamById),
+        });
+      }
     }
     if (entries.length >= MIN_POOL) break;
   }
@@ -32,8 +52,8 @@ export function buildPool(players, metric, ctx, mode = 'daily') {
  * entry: no player twice in a row, a player is reused only after the pool is nearly used up, and identical values
  * stay under EQUAL_CAP of the pairs. Returns null when no metric has enough players.
  */
-export function createRun({ players, sport, mode = 'daily', rng, refYear, editions = [] }) {
-  const ctx = { refYear, editions };
+export function createRun({ players, sport, mode = 'daily', rng, refYear, editions = [], teamById = null }) {
+  const ctx = { refYear, editions, teamById };
   const ready = [];
   for (const metric of metricsFor(sport)) {
     const pool = buildPool(players, metric, ctx, mode);
