@@ -13,11 +13,12 @@ export const NOW_YEAR = 2026; // careers still running count up to this season e
 export const MIN_SUBJECTS = 6; // below this many famous subjects we widen the fame threshold
 
 export const FOOTBALL_LEAGUES = {
-  eng: { name: 'Premier League', short: 'PL', accent: '#3d195b' },
-  esp: { name: 'LaLiga', short: 'LL', accent: '#c8102e' },
-  ita: { name: 'Serie A', short: 'SA', accent: '#0a5fb4' },
-  ger: { name: 'Bundesliga', short: 'BL', accent: '#d20515' },
-  fra: { name: 'Ligue 1', short: 'L1', accent: '#1d3a7a' },
+  // one fixed, clearly different colour per league (readable on light and dark), so a card always keeps its colour
+  eng: { name: 'Premier League', short: 'PL', accent: '#7c3aed' },
+  esp: { name: 'LaLiga', short: 'LL', accent: '#e11d48' },
+  ita: { name: 'Serie A', short: 'SA', accent: '#2563eb' },
+  ger: { name: 'Bundesliga', short: 'BL', accent: '#f59e0b' },
+  fra: { name: 'Ligue 1', short: 'L1', accent: '#14b8a6' },
 };
 const LOL_ACCENT = { lck: '#c89b3c', lpl: '#e11d48', lec: '#0e9fd6', lcs: '#1f9d55' };
 const NBA_POSITIONS = ['G', 'F', 'C'];
