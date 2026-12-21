@@ -466,8 +466,12 @@ bootGame({
       const row = (label, value, on) => el('div', { class: 'cm-row' },
         el('span', { class: 'cm-row__label' }, label),
         el('span', { class: `cm-row__value${on ? '' : ' cm-row__value--hidden'}` }, on ? value : '—'));
-      rows.push(row(hintName(0, ctx.sport), puzzle.stops.map(L.yearsOf).join(' · '), shown.years));
-      rows.push(row(hintName(1, ctx.sport), el('span', { class: 'cm-stop-list' }, puzzle.stops.map((s) => stopLabel(s, lang))), shown.clubs));
+      // seasons: one pebble tag per stop, in a vertical list; clubs: a star (as on the map), logo and city per stop
+      rows.push(row(hintName(0, ctx.sport), el('ol', { class: 'cm-stop-list' }, puzzle.stops.map((s) => el('li', {},
+        el('span', { class: 'pb-tag pb-tag--flat cm-season' }, L.yearsOf(s))))), shown.years));
+      rows.push(row(hintName(1, ctx.sport), el('ol', { class: 'cm-stop-list' }, puzzle.stops.map((s) => el('li', { class: 'cm-stop' },
+        el('span', { class: 'cm-stop__star', 'data-icon': 'star', 'aria-hidden': 'true' }),
+        stopLabel(s, lang)))), shown.clubs));
       rows.push(row(t('career-map.h.nationality'), countryNode(answer.nationality?.[0], lang), shown.nationality));
       const positions = answer.positions ?? [];
       const positionText = L.isOlympics(ctx.sport) ? sportLabel(positions[0]) : positions.join(' · ');
@@ -475,6 +479,7 @@ bootGame({
       rows.push(row(t('career-map.h.initials'), L.initialsOf(answer.name), shown.initials));
       hintsBox.replaceChildren(...rows);
       paintIcons(guessList);
+      paintIcons(hintsBox);
       hintCount.textContent = wrong >= L.HINTS.length ? t('career-map.hintsDone') : t('career-map.hintsCount', { n: wrong });
       yearsOn = shown.years;
       svg.classList.toggle('cm-svg--years', shown.years);
