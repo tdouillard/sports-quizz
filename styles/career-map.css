@@ -34,6 +34,14 @@
   box-shadow: var(--pb-inset);
 }
 .cm-map__legend { font-size: var(--pb-fs-sm); color: var(--pb-mute); padding: 0 var(--pb-s2); }
+.cm-svg--zoomed { cursor: grab; touch-action: none; }
+.cm-zoom { display: flex; gap: var(--pb-s2); justify-content: flex-end; }
+.cm-zoom__btn {
+  min-width: var(--pb-tap); min-height: var(--pb-tap); border: 0; border-radius: var(--pb-r1);
+  background: transparent; color: var(--pb-text); box-shadow: var(--pb-inset-sm); font: inherit;
+  font-weight: 800; font-size: var(--pb-fs-lg); cursor: pointer;
+}
+.cm-zoom__btn:focus-visible { outline: 2px solid var(--pb-accent); outline-offset: 2px; }
 
 .cm-sea { fill: var(--cm-sea); }
 .cm-country { fill: var(--cm-land); stroke: var(--cm-border); stroke-width: 1.2; stroke-linejoin: round; }
@@ -50,6 +58,8 @@
   animation: cm-fade 800ms var(--pb-ease-out) var(--delay, 0s) both;
 }
 .cm-head { fill: var(--cm-arrow); }
+/* a rebuilt map (zoom change) shows its arrows at once instead of drawing them in again */
+.cm-svg--still .cm-arrow { animation: none; }
 @keyframes cm-draw { from { stroke-dashoffset: var(--len, 300); } to { stroke-dashoffset: 0; } }
 @keyframes cm-fade { from { opacity: 0; } to { opacity: 1; } }
 

@@ -24,6 +24,8 @@ const BADGE = 15; // number badge radius
 const YEAR_SIZE = 18; // season tag text size; tags that would collide with an earlier one are left out
 const MIN_ZOOM_SPAN = 0.3; // the zoomed box is at least this share of the region's width
 const ZOOM_PAD = 80; // room around the outermost stops (stars, badges, tags)
+const ZOOM_STEP = 2; // each zoom button multiplies the zoom by this
+const MAX_ZOOM = 8; // deepest zoom, relative to the fitted view
 
 addStrings({
   en: {
@@ -45,6 +47,9 @@ addStrings({
     'career-map.hitMsg': 'Yes, that is the player.',
     'career-map.newHint': 'New hint: {hint}.',
     'career-map.placeholder': 'Name the player…',
+    'career-map.zoomIn': 'Zoom in',
+    'career-map.zoomOut': 'Zoom out',
+    'career-map.zoomReset': 'Reset view',
     'career-map.none': 'No career path in this data yet.',
     'career-map.loan': 'loan',
   },
@@ -67,6 +72,9 @@ addStrings({
     'career-map.hitMsg': 'Oui, c’est le joueur.',
     'career-map.newHint': 'Nouvel indice : {hint}.',
     'career-map.placeholder': 'Nommez le joueur…',
+    'career-map.zoomIn': 'Zoomer',
+    'career-map.zoomOut': 'Dézoomer',
+    'career-map.zoomReset': 'Vue initiale',
     'career-map.none': 'Pas de parcours dans ces données.',
     'career-map.loan': 'prêt',
   },
@@ -89,6 +97,9 @@ addStrings({
     'career-map.hitMsg': 'Ja, das ist der Spieler.',
     'career-map.newHint': 'Neuer Hinweis: {hint}.',
     'career-map.placeholder': 'Spieler nennen…',
+    'career-map.zoomIn': 'Vergrößern',
+    'career-map.zoomOut': 'Verkleinern',
+    'career-map.zoomReset': 'Ansicht zurücksetzen',
     'career-map.none': 'Keine Karriere in diesen Daten.',
     'career-map.loan': 'Leihe',
   },
@@ -151,7 +162,7 @@ function stopPositions(stops, proj, R) {
  * The part of the map to draw: the whole region, or a box around the stops with the same aspect ratio, so the stops
  * spread out instead of piling up (a career in one country is then drawn large, not as a dot in the world).
  */
-function viewOf(stops, proj) {
+function fitView(stops, proj) {
   const W = proj.width; const H = proj.height;
   const pts = stops.map((s) => projectPoint(s.lat, s.lng, proj));
   const x0 = Math.min(...pts.map((p) => p[0])) - ZOOM_PAD; const x1 = Math.max(...pts.map((p) => p[0])) + ZOOM_PAD;
@@ -162,6 +173,26 @@ function viewOf(stops, proj) {
   const x = Math.min(Math.max((x0 + x1) / 2 - w / 2, 0), W - w);
   const y = Math.min(Math.max((y0 + y1) / 2 - h / 2, 0), H - h);
   return { x, y, w, h };
+}
+
+/** Keeps a view box of width w (same aspect ratio) with its centre at c, inside the map. */
+function clampView(c, w, proj) {
+  const W = proj.width; const H = proj.height;
+  const h = (w * H) / W;
+  const x = Math.min(Math.max(c.x - w / 2, 0), W - w);
+  const y = Math.min(Math.max(c.y - h / 2, 0), H - h);
+  return { x, y, w, h };
+}
+
+/**
+ * The part of the map to draw: the fitted view (zoom 1), or a smaller box around `center` (zoom > 1, in map units).
+ * Zoom divides the width of the fitted view, so the stops spread out while stars keep their on-screen size.
+ */
+function viewOf(stops, proj, zoom = 1, center = null) {
+  const base = fitView(stops, proj);
+  if (zoom <= 1) return base;
+  const c = center ?? { x: base.x + base.w / 2, y: base.y + base.h / 2 };
+  return clampView(c, base.w / zoom, proj);
 }
 
 /** Quadratic arrow from a to b, stopping at the star edges (R = star radius); a loop when both stops are in one place. */
@@ -184,9 +215,9 @@ function arrowPath(a, b, R) {
 }
 
 /** The map: sea, land, arrows (drawn in, once), stars with number badges, year labels (shown from hint 1). */
-function buildMap(map, stops) {
+function buildMap(map, stops, zoom = 1, center = null, still = false) {
   const proj = map.proj;
-  const view = viewOf(stops, proj);
+  const view = viewOf(stops, proj, zoom, center);
   const u = view.w / proj.width; // map units per full-map unit (1 = the whole region)
   const R = STAR * u; const B = BADGE * u; const FS = YEAR_SIZE * u;
   const pos = stopPositions(stops, proj, R);
@@ -239,7 +270,7 @@ function buildMap(map, stops) {
 
   const W = proj.width; const H = proj.height;
   const svg = svgEl('svg', {
-    class: 'cm-svg', viewBox: `${view.x.toFixed(1)} ${view.y.toFixed(1)} ${view.w.toFixed(1)} ${view.h.toFixed(1)}`,
+    class: `cm-svg${still ? ' cm-svg--still' : ''}${zoom > 1 ? ' cm-svg--zoomed' : ''}`, viewBox: `${view.x.toFixed(1)} ${view.y.toFixed(1)} ${view.w.toFixed(1)} ${view.h.toFixed(1)}`,
     role: 'img', 'aria-label': t('career-map.mapLabel'), preserveAspectRatio: 'xMidYMid meet',
   },
   svgEl('defs', {},
@@ -249,7 +280,7 @@ function buildMap(map, stops) {
   svgEl('g', { class: 'cm-land' }, ...map.paths.map((d) => svgEl('path', { class: 'cm-country', d }))),
   arrowLayer, starLayer, yearLayer);
   setVars(svg, { '--cm-u': u.toFixed(4) });
-  return { svg, arrows };
+  return { svg, arrows, view };
 }
 
 /** Arrows are drawn in order: each one starts when the previous stop is reached. Dash length comes from the path. */
@@ -320,8 +351,53 @@ bootGame({
     };
     const exclude = new Set(state.guesses.map((g) => g.id));
 
-    const { svg, arrows } = buildMap(map, puzzle.stops);
-    const figure = el('figure', { class: 'card cm-map' }, svg, el('figcaption', { class: 'cm-map__legend' }, t('career-map.legend')));
+    /* Zoom: the map is rebuilt at each level (star and arrow sizes follow the zoom); panning only moves the view box. */
+    let built = buildMap(map, puzzle.stops);
+    let svg = built.svg; let arrows = built.arrows; let view = built.view;
+    let zoom = 1; let center = null; let yearsOn = false;
+    const zoomButton = (key, icon, onClick) => el('button', {
+      type: 'button', class: 'cm-zoom__btn', 'aria-label': t(key), title: t(key), onclick: onClick,
+    }, el('span', { 'aria-hidden': 'true' }, icon));
+    const setZoom = (next) => {
+      zoom = Math.min(MAX_ZOOM, Math.max(1, next));
+      const wantCenter = zoom > 1 ? center : null;
+      built = buildMap(map, puzzle.stops, zoom, wantCenter, true);
+      svg.replaceWith(built.svg);
+      svg = built.svg; arrows = built.arrows; view = built.view;
+      center = zoom > 1 ? { x: view.x + view.w / 2, y: view.y + view.h / 2 } : null;
+      svg.classList.toggle('cm-svg--years', yearsOn);
+      animateArrows(arrows);
+      attachPan(svg);
+    };
+    const zoomBar = el('div', { class: 'cm-zoom' },
+      zoomButton('career-map.zoomOut', '−', () => setZoom(zoom / ZOOM_STEP)),
+      zoomButton('career-map.zoomReset', '⌂', () => setZoom(1)),
+      zoomButton('career-map.zoomIn', '+', () => setZoom(zoom * ZOOM_STEP)));
+    /* Drag to pan when zoomed: moves the view box only, so sizes and positions stay as they are. */
+    function attachPan(node) {
+      let drag = null;
+      node.addEventListener('pointerdown', (e) => {
+        if (zoom <= 1) return;
+        drag = { x: e.clientX, y: e.clientY, view: { ...view } };
+        node.setPointerCapture(e.pointerId);
+      });
+      node.addEventListener('pointermove', (e) => {
+        if (!drag) return;
+        const scale = drag.view.w / node.getBoundingClientRect().width;
+        const next = clampView({
+          x: drag.view.x + drag.view.w / 2 - (e.clientX - drag.x) * scale,
+          y: drag.view.y + drag.view.h / 2 - (e.clientY - drag.y) * scale,
+        }, drag.view.w, map.proj);
+        view = next;
+        center = { x: next.x + next.w / 2, y: next.y + next.h / 2 };
+        node.setAttribute('viewBox', `${next.x.toFixed(1)} ${next.y.toFixed(1)} ${next.w.toFixed(1)} ${next.h.toFixed(1)}`);
+      });
+      const stop = () => { drag = null; };
+      node.addEventListener('pointerup', stop);
+      node.addEventListener('pointercancel', stop);
+    }
+    attachPan(svg);
+    const figure = el('figure', { class: 'card cm-map' }, svg, zoomBar, el('figcaption', { class: 'cm-map__legend' }, t('career-map.legend')));
 
     const counter = el('p', { class: 'counter' });
     const status = el('p', { class: 'cm-status', 'aria-live': 'polite' });
@@ -388,6 +464,7 @@ bootGame({
       hintsBox.replaceChildren(...rows);
       paintIcons(guessList);
       hintCount.textContent = wrong >= L.HINTS.length ? t('career-map.hintsDone') : t('career-map.hintsCount', { n: wrong });
+      yearsOn = shown.years;
       svg.classList.toggle('cm-svg--years', shown.years);
     }
 
