@@ -34,7 +34,9 @@
   box-shadow: var(--pb-inset);
 }
 .cm-map__legend { font-size: var(--pb-fs-sm); color: var(--pb-mute); padding: 0 var(--pb-s2); }
-.cm-svg--zoomed { cursor: grab; touch-action: none; user-select: none; -webkit-user-select: none; }
+/* no text selection and no browser double-tap zoom on the map: double-tap zooms the map instead */
+.cm-svg { user-select: none; -webkit-user-select: none; touch-action: manipulation; }
+.cm-svg--zoomed { cursor: grab; touch-action: none; }
 .cm-svg--zoomed * { -webkit-user-drag: none; user-select: none; }
 .cm-zoom { display: flex; gap: var(--pb-s2); justify-content: flex-end; }
 .cm-zoom__btn {

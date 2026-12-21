@@ -358,9 +358,10 @@ bootGame({
     const zoomButton = (key, icon, onClick) => el('button', {
       type: 'button', class: 'cm-zoom__btn', 'aria-label': t(key), title: t(key), onclick: onClick,
     }, el('span', { 'aria-hidden': 'true' }, icon));
-    const setZoom = (next) => {
+    /* focus: map point to zoom around (double-click); default: keep the current centre */
+    const setZoom = (next, focus = null) => {
       zoom = Math.min(MAX_ZOOM, Math.max(1, next));
-      const wantCenter = zoom > 1 ? center : null;
+      const wantCenter = zoom > 1 ? (focus ?? center) : null;
       built = buildMap(map, puzzle.stops, zoom, wantCenter, true);
       svg.replaceWith(built.svg);
       svg = built.svg; arrows = built.arrows; view = built.view;
@@ -377,8 +378,16 @@ bootGame({
     function attachPan(node) {
       let drag = null;
       // the browser would otherwise select the SVG or start a native image drag while the map is being panned
-      node.addEventListener('mousedown', (e) => { if (zoom > 1) e.preventDefault(); });
+      node.addEventListener('mousedown', (e) => { if (zoom > 1 || e.detail > 1) e.preventDefault(); });
       node.addEventListener('dragstart', (e) => e.preventDefault());
+      // double-click / double-tap zooms one step in, around the point that was clicked
+      node.addEventListener('dblclick', (e) => {
+        const r = node.getBoundingClientRect();
+        setZoom(zoom * ZOOM_STEP, {
+          x: view.x + ((e.clientX - r.left) / r.width) * view.w,
+          y: view.y + ((e.clientY - r.top) / r.height) * view.h,
+        });
+      });
       node.addEventListener('pointerdown', (e) => {
         if (zoom <= 1) return;
         drag = { x: e.clientX, y: e.clientY, view: { ...view } };
