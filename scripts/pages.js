@@ -6,7 +6,7 @@ import { fileURLToPath } from 'node:url';
 import { GAMES } from '../src/registry.js';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
-const CSP = "default-src 'self'; img-src 'self' data:; style-src 'self'; script-src 'self'; font-src 'self'; connect-src 'self'; object-src 'none'; base-uri 'self'; form-action 'none'";
+const CSP = "default-src 'self'; img-src 'self' data:; style-src 'self'; script-src 'self' https://stats.tdouillard.fr; font-src 'self'; connect-src 'self' https://mjmgvomutmbvrkipszlv.supabase.co; object-src 'none'; base-uri 'self'; form-action 'none'";
 const SITE = 'https://sports-quizz.tdouillard.fr';
 const DESCRIPTION = 'Daily sports and esports quiz mini-games: NBA, football, Olympics and LoL Esports. A new puzzle every day.';
 const IMAGE = `${SITE}/assets/og-image.png`;
@@ -43,6 +43,7 @@ const page = ({ base, title, path, styles, script }) => `<!doctype html>
 <link rel="stylesheet" href="${base}styles/games.css">
 ${styles.map((s) => `<link rel="stylesheet" href="${base}styles/${s}">`).join('\n')}
 <script type="module" src="${base}${script}"></script>
+<script src="https://stats.tdouillard.fr/s.js" data-site="daily" defer></script>
 </head>
 <body>
 <noscript>This site needs JavaScript.</noscript>
