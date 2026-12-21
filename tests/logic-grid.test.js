@@ -214,7 +214,11 @@ test('logic state: start cell is open; guesses reveal or count mistakes; help; h
   assert.deepEqual(hints.map((h) => [h.cell, h.index, h.validated]), [[2, 0, false], [2, 1, false], [0, 0, true]],
     'open hints first, validated last');
 
+  assert.deepEqual(hints[0].marks, [1], 'only the found referenced cell is highlighted');
+  assert.deepEqual(hints[1].marks, [], 'a hidden referenced cell is not highlighted');
+
   s = logic.revealCell(s); // cell 3 found: both C hints validate
+  assert.deepEqual(logic.hintsOf(s, puzzle).find((h) => h.cell === 2 && h.index === 0).marks.sort(), [1, 3], 'found referenced cells are highlighted');
   assert.deepEqual(logic.hintsOf(s, puzzle).map((h) => h.validated), [true, true, true]);
   assert.equal(logic.revealCell(s), null, 'nothing left to reveal');
   assert.equal(logic.isSolved(s), true);
@@ -265,6 +269,9 @@ function validatePuzzles(puzzles, knownIds, label) {
         for (const lang of ['en', 'fr', 'de']) assert.ok(c[lang], `${p.id}: ${id} has no ${lang} clue`);
         assert.ok(Array.isArray(c.cells) && c.cells.length > 0, `${p.id}: ${id} refers to no cell`);
         assert.ok(c.cells.every((i) => Number.isInteger(i) && i >= 0 && i < N), `${p.id}: ${id} refers outside the grid`);
+        assert.ok(Array.isArray(c.marks) && c.marks.every((i) => Number.isInteger(i) && i >= 0 && i < N), `${p.id}: ${id} marks`);
+        // a relation between two teams names no cell: highlighting one would give the hidden team's place away
+        if (/ is (touching|above) /.test(c.en)) assert.deepEqual(c.marks, [], `${p.id}: "${c.en}" highlights a cell`);
       }
     }
   }

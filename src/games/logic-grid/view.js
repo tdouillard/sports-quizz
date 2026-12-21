@@ -116,7 +116,7 @@ export function createBoard({ root, puzzle, info, handlers }) {
   function render() {
     const hints = hintsOf(state, puzzle);
     const refs = new Set(hints.filter((h) => shown.some((s) => s.cell === h.cell && (s.index === null || s.index === h.index)))
-      .flatMap((h) => h.refs));
+      .flatMap((h) => h.marks));
     board.replaceChildren(...Array.from({ length: N }, (_, i) => cellNode(i, refs)));
     renderHints(hints);
     found.textContent = t('logic-grid.found', { n: state.revealed.filter(Boolean).length, total: N });

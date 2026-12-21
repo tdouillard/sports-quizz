@@ -76,6 +76,8 @@ export function hintsOf(s, puzzle) {
     team: puzzle.cells[cell],
     text: { en: clue.en, fr: clue.fr, de: clue.de },
     refs: clue.cells,
+    // highlighted cells: the ones the text names, plus referenced cells already found (never a hidden team's cell)
+    marks: [...new Set([...(clue.marks ?? []), ...clue.cells.filter((c) => s.revealed[c])])],
     validated: clue.cells.every((c) => s.revealed[c]),
   })));
   return [...all.filter((h) => !h.validated), ...all.filter((h) => h.validated)];

@@ -91,6 +91,17 @@ function refsOf(c, cellOf) {
   return [...new Set(c.cons.flatMap((k) => (k.type === 'un' ? [cellOf[k.t]] : [cellOf[k.a], cellOf[k.b]])))].sort((a, b) => a - b);
 }
 
+/* Cells the player may see highlighted before solving anything: only what the clue text itself names. "X is in
+   column 3" → column 3, "X is not in B2" → B2, "X is in a corner" → the corners, "Y shares X's row" → X's row (X is
+   found). Never a hidden team's own cell: "X is touching Y" or "X is above Y" mark nothing (refs found later light up). */
+function marksOf(c) {
+  const cellsWhere = (mask, v) => Array.from(mask.keys()).filter((x) => mask[x] === v);
+  if (['at', 'lineOf', 'corner', 'setIn'].includes(c.kind)) return cellsWhere(c.cons[0].allow, 1);
+  if (['notAt', 'setNo'].includes(c.kind)) return cellsWhere(c.cons[0].allow, 0);
+  if (c.kind === 'sameLine') return c.lineCells.slice();
+  return [];
+}
+
 /**
  * Replays the path a player follows: the start (team, cell) is revealed, pinned teams are revealed in turn, and every
  * revealed team brings all its hints (hints: Map team → constraint list). True when every cell gets revealed.
@@ -245,7 +256,7 @@ function attempt({ id, pool, players, rows, cols, rng }) {
   const cells = new Array(N);
   for (let c = 0; c < N; c++) cells[c] = pool[teamAt[c]].id;
   const clues = {};
-  for (const [u, list] of hints) clues[pool[u].id] = list.map((c) => ({ ...c.text, cells: c.refs.slice() }));
+  for (const [u, list] of hints) clues[pool[u].id] = list.map((c) => ({ ...c.text, cells: c.refs.slice(), marks: marksOf(c) }));
   // the names the player sees on tiles and in clues (the same nicks the clue texts were written with)
   const nicks = Object.fromEntries(pool.map((e) => [e.id, e.nick]));
   const puzzle = { id, rows, cols, start: startCell, cells, nicks, clues };
