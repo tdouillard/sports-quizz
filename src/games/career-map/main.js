@@ -40,6 +40,7 @@ addStrings({
     'career-map.h.nationality': 'Nationality',
     'career-map.h.position': 'Position',
     'career-map.h.sport': 'Sport',
+    'career-map.h.born': 'Born',
     'career-map.h.initials': 'Initials',
     'career-map.path': 'Career path',
     'career-map.hit': 'Correct',
@@ -65,6 +66,7 @@ addStrings({
     'career-map.h.nationality': 'Nationalité',
     'career-map.h.position': 'Poste',
     'career-map.h.sport': 'Sport',
+    'career-map.h.born': 'Naissance',
     'career-map.h.initials': 'Initiales',
     'career-map.path': 'Parcours',
     'career-map.hit': 'Bon joueur',
@@ -90,6 +92,7 @@ addStrings({
     'career-map.h.nationality': 'Nationalität',
     'career-map.h.position': 'Position',
     'career-map.h.sport': 'Sportart',
+    'career-map.h.born': 'Geboren',
     'career-map.h.initials': 'Initialen',
     'career-map.path': 'Karriere',
     'career-map.hit': 'Richtig',
@@ -318,8 +321,18 @@ function stopMarker(i) {
 function hintName(index, sport) {
   let key = L.HINTS[index];
   if (key === 'clubs' && L.isOlympics(sport)) key = 'hosts';
-  if (key === 'position' && L.isOlympics(sport)) key = 'sport';
+  if (key === 'position' && L.isOlympics(sport)) key = 'born'; // Olympics: the sport is always shown, this slot gives the birth date
   return t(`career-map.h.${key}`);
+}
+
+/** Birth date: "30 December 1984" for a full ISO date, just the year when that is all we know. */
+function bornLabel(born, lang) {
+  const s = String(born ?? '');
+  if (/^\d{4}-\d{2}-\d{2}/.test(s)) {
+    const d = new Date(`${s.slice(0, 10)}T00:00:00Z`);
+    if (!Number.isNaN(d.getTime())) return d.toLocaleDateString(lang, { dateStyle: 'long', timeZone: 'UTC' });
+  }
+  return /^\d{4}/.test(s) ? s.slice(0, 4) : '—';
 }
 
 /** Olympic "position" is the sport slug ("gymnastics", "tug-of-war"): shown as "Gymnastics", "Tug of war". */
@@ -482,8 +495,8 @@ bootGame({
         stopLabel(s, lang)))), shown.clubs));
       rows.push(row(t('career-map.h.nationality'), countryNode(answer.nationality?.[0], lang), shown.nationality));
       const positions = answer.positions ?? [];
-      const positionText = L.isOlympics(ctx.sport) ? sportLabel(positions[0]) : positions.join(' · ');
-      rows.push(row(hintName(3, ctx.sport), positionText, shown.position));
+      if (L.isOlympics(ctx.sport)) rows.unshift(row(t('career-map.h.sport'), sportLabel(positions[0]), true)); // given from the start
+      rows.push(row(hintName(3, ctx.sport), L.isOlympics(ctx.sport) ? bornLabel(answer.born, lang) : positions.join(' · '), shown.position));
       rows.push(row(t('career-map.h.initials'), L.initialsOf(answer.name), shown.initials));
       hintsBox.replaceChildren(...rows);
       paintIcons(guessList);
