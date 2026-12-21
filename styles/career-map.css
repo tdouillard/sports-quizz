@@ -34,7 +34,8 @@
   box-shadow: var(--pb-inset);
 }
 .cm-map__legend { font-size: var(--pb-fs-sm); color: var(--pb-mute); padding: 0 var(--pb-s2); }
-.cm-svg--zoomed { cursor: grab; touch-action: none; }
+.cm-svg--zoomed { cursor: grab; touch-action: none; user-select: none; -webkit-user-select: none; }
+.cm-svg--zoomed * { -webkit-user-drag: none; user-select: none; }
 .cm-zoom { display: flex; gap: var(--pb-s2); justify-content: flex-end; }
 .cm-zoom__btn {
   min-width: var(--pb-tap); min-height: var(--pb-tap); border: 0; border-radius: var(--pb-r1);

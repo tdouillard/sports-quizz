@@ -376,6 +376,9 @@ bootGame({
     /* Drag to pan when zoomed: moves the view box only, so sizes and positions stay as they are. */
     function attachPan(node) {
       let drag = null;
+      // the browser would otherwise select the SVG or start a native image drag while the map is being panned
+      node.addEventListener('mousedown', (e) => { if (zoom > 1) e.preventDefault(); });
+      node.addEventListener('dragstart', (e) => e.preventDefault());
       node.addEventListener('pointerdown', (e) => {
         if (zoom <= 1) return;
         drag = { x: e.clientX, y: e.clientY, view: { ...view } };
