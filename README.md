@@ -15,9 +15,11 @@ No sign-in: stats and streaks stay in the browser.
 
 ## Screenshots
 
-| Home | Cross grid | Career map |
+| Home | Mystery player | Cross grid |
 |---|---|---|
-| ![Home](screenshots/home.png) | ![Cross grid](screenshots/play.png) | ![Career map](screenshots/career-map.png) |
+| ![Home](screenshots/home.png) | ![Mystery player](screenshots/mystery.png) | ![Cross grid](screenshots/cross-grid.png) |
+| Career map | Logic grid | Which one? |
+| ![Career map](screenshots/career-map.png) | ![Logic grid](screenshots/logic-grid.png) | ![Which one?](screenshots/league-pick.png) |
 
 ## Features
 
