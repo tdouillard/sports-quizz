@@ -12,6 +12,7 @@
 
 /* the board: one scroll box, both axes. The header row sticks to the top, the name column to the left. */
 .mys-board {
+  position: relative; /* containing block for the absolutely positioned .sr-only cell text: it must not escape the scroll box and widen the page */
   max-height: min(68vh, 640px); overflow: auto; overscroll-behavior: contain; padding: var(--pb-s2);
   border-radius: var(--pb-r2); box-shadow: var(--pb-inset); -webkit-overflow-scrolling: touch;
   /* a scrollbar, only when the table is wider or taller than the box: thin and in the Pebble colours */
