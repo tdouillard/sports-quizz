@@ -364,11 +364,16 @@ export function makeCandidates({ rows, cols, ents, sets, cellOf, rng }) {
   };
   const out = [];
   const seen = new Set();
-  const add = (kind, subj, cons, txt, key) => {
+  // line: { row: R } or { col: K } when the clue says "in the same row/column": its highlight is the whole line
+  const add = (kind, subj, cons, txt, key, line = null) => {
     if (seen.has(key) || !cons.every(holds)) return;
     seen.add(key);
-    out.push({ kind, subj, cons, text: txt, key });
+    const lineCells = line && ('row' in line
+      ? range(cols).map((k) => line.row * cols + k)
+      : range(rows).map((r) => r * cols + line.col));
+    out.push({ kind, subj, cons, text: txt, key, ...(lineCells ? { lineCells } : {}) });
   };
+  const range = (n) => Array.from({ length: n }, (_, i) => i);
 
   // every relational kind, for every subject and partner (only true ones survive `add`)
   for (let x = 0; x < N; x++) {
@@ -395,9 +400,9 @@ export function makeCandidates({ rows, cols, ents, sets, cellOf, rng }) {
         if (r0 < ry) add('above', x, [bin(x, y, (a, b) => rc(a)[0] < rc(b)[0])], text('above', nick(x), nick(y)), `above:${x}:${y}`);
         else add('above', x, [bin(y, x, (a, b) => rc(a)[0] < rc(b)[0])], text('above', nick(y), nick(x)), `above:${x}:${y}`);
       } else {
-        add('sameLine', x, [bin(x, y, (a, b) => rc(a)[0] === rc(b)[0])], text('sameLine', nick(x), nick(y), WORD.row), `same:${x}:${y}:row`);
+        add('sameLine', x, [bin(x, y, (a, b) => rc(a)[0] === rc(b)[0])], text('sameLine', nick(x), nick(y), WORD.row), `same:${x}:${y}:row`, { row: r0 });
       }
-      if (ky === k0) add('sameLine', x, [bin(x, y, (a, b) => rc(a)[1] === rc(b)[1])], text('sameLine', nick(x), nick(y), WORD.col), `same:${x}:${y}:col`);
+      if (ky === k0) add('sameLine', x, [bin(x, y, (a, b) => rc(a)[1] === rc(b)[1])], text('sameLine', nick(x), nick(y), WORD.col), `same:${x}:${y}:col`, { col: k0 });
     }
     for (let R = 0; R < rows; R++) add('alpha', x, [alphaConstraint(R, rank, cols, N)], text('alpha', LETTERS[R]), `alpha:${x}:${R}`);
   }
@@ -423,14 +428,14 @@ export function makeCandidates({ rows, cols, ents, sets, cellOf, rng }) {
       for (let i = 0; i < mem.length; i++) for (let j = i + 1; j < mem.length; j++) {
         cons.push(bin(mem[i], mem[j], (a, b) => rc(a)[0] === rc(b)[0]));
       }
-      add('setSame', -1, cons, text(who('pSame'), subj('pSame'), WORD.row), `${S.key}:same:row`);
+      add('setSame', -1, cons, text(who('pSame'), subj('pSame'), WORD.row), `${S.key}:same:row`, { row: rowOf(mem[0]) });
     }
     if (mem.every((m) => colOf(m) === colOf(mem[0]))) {
       const cons = [];
       for (let i = 0; i < mem.length; i++) for (let j = i + 1; j < mem.length; j++) {
         cons.push(bin(mem[i], mem[j], (a, b) => rc(a)[1] === rc(b)[1]));
       }
-      add('setSame', -1, cons, text(who('pSame'), subj('pSame'), WORD.col), `${S.key}:same:col`);
+      add('setSame', -1, cons, text(who('pSame'), subj('pSame'), WORD.col), `${S.key}:same:col`, { col: colOf(mem[0]) });
     }
   }
   return out;

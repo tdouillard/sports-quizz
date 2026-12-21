@@ -86,6 +86,8 @@ function refsOf(c, cellOf) {
   if (c.kind === 'setNo') return cellsWhere(c.cons[0].allow, 0);
   // "X is in row B" points at the whole row (the mask of the named team's line), not only at X's cell
   if (c.kind === 'lineOf') return cellsWhere(c.cons[0].allow, 1);
+  // "same row" / "same column" clues point at the whole line, like "is in row B"
+  if (c.lineCells) return c.lineCells.slice();
   return [...new Set(c.cons.flatMap((k) => (k.type === 'un' ? [cellOf[k.t]] : [cellOf[k.a], cellOf[k.b]])))].sort((a, b) => a - b);
 }
 
