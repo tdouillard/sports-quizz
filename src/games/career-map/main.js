@@ -308,6 +308,13 @@ function stopLabel(stop, lang) {
       el('span', { class: 'cm-club__city' }, countryName(stop.country, lang))));
 }
 
+/** The map's marker for stop i: a star (the first stop in the accent colour) with its number badge. */
+function stopMarker(i) {
+  return el('span', { class: `cm-marker${i === 0 ? ' cm-marker--first' : ''}`, 'aria-hidden': 'true' },
+    el('span', { class: 'cm-marker__star', 'data-icon': 'star' }),
+    el('span', { class: 'cm-marker__num' }, String(i + 1)));
+}
+
 function hintName(index, sport) {
   let key = L.HINTS[index];
   if (key === 'clubs' && L.isOlympics(sport)) key = 'hosts';
@@ -466,11 +473,12 @@ bootGame({
       const row = (label, value, on) => el('div', { class: 'cm-row' },
         el('span', { class: 'cm-row__label' }, label),
         el('span', { class: `cm-row__value${on ? '' : ' cm-row__value--hidden'}` }, on ? value : '—'));
-      // seasons: one pebble tag per stop, in a vertical list; clubs: a star (as on the map), logo and city per stop
-      rows.push(row(hintName(0, ctx.sport), el('ol', { class: 'cm-stop-list' }, puzzle.stops.map((s) => el('li', {},
+      // seasons and clubs: one line per stop, marked with the same star and number as on the map
+      rows.push(row(hintName(0, ctx.sport), el('ol', { class: 'cm-stop-list' }, puzzle.stops.map((s, i) => el('li', { class: 'cm-stop' },
+        stopMarker(i),
         el('span', { class: 'pb-tag pb-tag--flat cm-season' }, L.yearsOf(s))))), shown.years));
-      rows.push(row(hintName(1, ctx.sport), el('ol', { class: 'cm-stop-list' }, puzzle.stops.map((s) => el('li', { class: 'cm-stop' },
-        el('span', { class: 'cm-stop__star', 'data-icon': 'star', 'aria-hidden': 'true' }),
+      rows.push(row(hintName(1, ctx.sport), el('ol', { class: 'cm-stop-list' }, puzzle.stops.map((s, i) => el('li', { class: 'cm-stop' },
+        stopMarker(i),
         stopLabel(s, lang)))), shown.clubs));
       rows.push(row(t('career-map.h.nationality'), countryNode(answer.nationality?.[0], lang), shown.nationality));
       const positions = answer.positions ?? [];

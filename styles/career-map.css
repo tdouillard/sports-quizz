@@ -111,8 +111,16 @@
 .cm-stop-list li { min-width: 0; }
 .cm-season { justify-self: start; }
 .cm-stop { display: flex; align-items: center; gap: var(--pb-s2); }
-.cm-stop__star { flex: none; width: 14px; height: 14px; color: var(--cm-arrow); }
-.cm-stop__star svg { width: 100%; height: 100%; fill: currentColor; }
+/* the map's marker: a star with a number badge at its top right */
+.cm-marker { position: relative; flex: none; width: 26px; height: 26px; color: var(--cm-star); }
+.cm-marker--first { color: var(--pb-accent); }
+.cm-marker__star { position: absolute; inset: 0; display: block; }
+.cm-marker__star svg { width: 100%; height: 100%; fill: currentColor; stroke: var(--cm-land); stroke-width: 1px; }
+.cm-marker__num {
+  position: absolute; top: -4px; right: -4px; min-width: 15px; height: 15px; padding: 0 3px; box-sizing: border-box;
+  border-radius: 8px; background: var(--cm-badge); color: var(--pb-text); border: 1px solid var(--cm-star);
+  font-family: var(--pb-font-display); font-size: 10px; font-weight: 800; line-height: 13px; text-align: center;
+}
 
 /* club or host city: monogram/flag + name + city */
 .cm-club { display: inline-flex; align-items: center; gap: var(--pb-s2); min-width: 0; }
