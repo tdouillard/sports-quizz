@@ -29,7 +29,7 @@ ${styles.map((s) => `<link rel="stylesheet" href="${base}styles/${s}">`).join('\
 </html>
 `;
 
-writeFileSync(join(ROOT, 'index.html'), page({ base: '', title: 'Daily Games', styles: [], script: 'src/home.js' }));
+writeFileSync(join(ROOT, 'index.html'), page({ base: '', title: 'Daily Games', styles: ['home.css', 'home-art.css'], script: 'src/home.js' }));
 for (const g of GAMES) {
   const dir = join(ROOT, 'play', g.id);
   mkdirSync(dir, { recursive: true });

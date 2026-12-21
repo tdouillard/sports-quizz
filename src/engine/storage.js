@@ -58,6 +58,7 @@ export function recordDaily(game, sport, dateKey, result) {
   }
   s.lastDate = dateKey;
   s.lastWon = !!result.won;
+  s.lastScore = result.score ?? null;
   write(`stats.${game}.${sport}`, s);
   return s;
 }
