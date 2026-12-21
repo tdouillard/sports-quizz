@@ -11,6 +11,8 @@
     "flags": "node scripts/flags.js",
     "puzzles": "node scripts/puzzles/logic-grid.js",
     "test": "node --test \"tests/*.test.js\"",
+    "coverage": "node --test --experimental-test-coverage --test-coverage-include=\"src/**\" --test-reporter=spec --test-reporter-destination=stdout --test-reporter=lcov --test-reporter-destination=lcov.info \"tests/*.test.js\"",
+    "test:ci": "node --test --experimental-test-coverage --test-coverage-include=\"src/**\" --test-reporter=spec --test-reporter-destination=stdout --test-reporter=lcov --test-reporter-destination=lcov.info --test-reporter=junit --test-reporter-destination=junit.xml \"tests/*.test.js\"",
     "check:data": "node scripts/data/check.js"
   },
   "license": "MIT"

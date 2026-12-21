@@ -1,44 +1,123 @@
-# Daily Games: sports and esports quiz mini-games
+# Daily Games
 
-[![Hub](https://img.shields.io/badge/listed%20on-Hub-5b6cff)](https://hub.tdouillard.fr/)
+[![Hub](https://img.shields.io/badge/listed%20on-Hub-5b6cff)](https://tdouillard.github.io/hub/)
+[![tests](https://img.shields.io/endpoint?url=https%3A%2F%2Fraw.githubusercontent.com%2Ftdouillard%2Fsports-quizz%2Fbadges%2Ftests.json)](https://github.com/tdouillard/sports-quizz/actions/workflows/ci.yml)
+[![coverage](https://img.shields.io/endpoint?url=https%3A%2F%2Fraw.githubusercontent.com%2Ftdouillard%2Fsports-quizz%2Fbadges%2Fcoverage.json)](https://github.com/tdouillard/sports-quizz/actions/workflows/ci.yml)
+[![CI](https://github.com/tdouillard/sports-quizz/actions/workflows/ci.yml/badge.svg)](https://github.com/tdouillard/sports-quizz/actions/workflows/ci.yml)
 
-Daily and practice quiz games about the **NBA**, **football** (Premier League, LaLiga, Serie A, Bundesliga, Ligue 1),
-the **Olympic Games** and **League of Legends esports**, every era from the start of each sport.
-Static site (HTML, CSS, ES modules; no build step, no framework) on GitHub Pages, in the style of the Hub (Pebble).
+<!-- hub: kind=game icon=trophy en="Daily sports and esports quiz mini-games" fr="Mini-jeux quiz quotidiens sur le sport et l’esport" de="Tägliche Quiz-Minispiele zu Sport und E-Sport" -->
+
+Daily and practice quiz mini-games about the **NBA**, **football** (Premier League, LaLiga, Serie A, Bundesliga, Ligue 1),
+the **Olympic Games** and **League of Legends esports**, from the start of each sport, for sports fans who like a quick daily puzzle.
 No sign-in: stats and streaks stay in the browser.
 
-| Game | How you find the player or team |
-|---|---|
-| Mystery player | Wordle-like: each guess shows which details match (team, position, height, nationality…) |
-| Cross grid | 3×3 grid: a player who fits both the row and the column (2-player mode in practice) |
-| Fill the list | Timed recall: champions, winners, hosts… |
-| Career map | Stars and arrows of a career on a map |
-| Logic grid (weekly) | Place every team in the grid; each tile is a clue |
-| Which one? | 10 quick rounds: league, conference, country, region |
-| Higher or lower | Who has more titles, medals, Worlds appearances… |
-| Connections | 16 names, 4 hidden groups |
+**Live:** https://sports-quizz.tdouillard.fr/
 
-## Run it
+## Screenshots
+
+| Home | Cross grid | Career map |
+|---|---|---|
+| ![Home](screenshots/home.png) | ![Cross grid](screenshots/play.png) | ![Career map](screenshots/career-map.png) |
+
+## Features
+
+- 8 games, each playable for the 4 sports:
+
+  | Game | How you find the player or team |
+  |---|---|
+  | Mystery player | Wordle-like: each guess shows which details match (team, position, height, nationality…) |
+  | Cross grid | 3×3 grid: a player who fits both the row and the column (2-player mode in practice) |
+  | Fill the list | Timed recall: champions, winners, hosts… |
+  | Career map | Stars and arrows of a career on a map |
+  | Logic grid (weekly) | Place every team in the grid; each tile is a clue |
+  | Which one? | 10 quick rounds: league, conference, country, region |
+  | Higher or lower | Who has more titles, medals, Worlds appearances… |
+  | Connections | 16 names, 4 hidden groups |
+
+- Daily mode (same puzzle for everyone today) and unlimited practice mode.
+- English, French and German; light and dark themes.
+- Static site (HTML, CSS, ES modules): no build step, no framework, no runtime dependency, served by GitHub Pages
+  in the Hub's style (Pebble).
+
+## Getting started
+
+### Prerequisites
+
+- Node 22+ (only for the local server, tests and build scripts; the site itself has no dependency)
+
+### Setup
+
+```sh
+git clone https://github.com/tdouillard/sports-quizz.git
+cd sports-quizz
+npm install
+```
+
+### Run
 
 ```sh
 npm start            # http://localhost:3030  (add ?data=fixtures to use the tiny test data)
+```
+
+The port can be changed with `PORT`, e.g. `PORT=8080 npm start`.
+
+### Test
+
+```sh
 npm test             # unit tests (node --test)
+npm run coverage     # same tests with coverage, writes lcov.info
 npm run check:data   # validates data/<sport>/ against docs/DATA.md
 ```
 
+### Rebuild generated files
+
+The generated files are committed; rebuild them after changing their sources:
+
+```sh
+npm run pages        # index.html and play/<game>/index.html from src/registry.js
+npm run puzzles      # logic grid pools: puzzles/logic-grid/<sport>.json (deterministic)
+npm run maps         # career map outlines: maps/<region>.json (downloads Natural Earth once)
+```
+
+The datasets in `data/` are built by `scripts/data/<sport>/` (network downloads, slow): see the README in each folder.
+
 ## Data
 
-Built by `scripts/data/<sport>/` from open sources (see each README there) and committed in `data/`:
-Wikidata (CC0), Wikipedia (CC BY-SA), Leaguepedia (CC BY-SA 3.0), Riot Data Dragon (champion names).
-Derived data from Wikipedia and Leaguepedia stays under CC BY-SA. No club crests, league logos or player photos
-(trademarks): teams are shown as colour monograms, countries with flags from
+Built from open sources and committed in `data/`: Wikidata (CC0), Wikipedia (CC BY-SA), Leaguepedia (CC BY-SA 3.0),
+Riot Data Dragon (champion names). Derived data from Wikipedia and Leaguepedia stays under CC BY-SA. No club crests,
+league logos or player photos (trademarks): teams are shown as colour monograms, countries with flags from
 [flag-icons](https://github.com/lipis/flag-icons) (MIT, `vendor/flags/`). Maps: Natural Earth (public domain).
 Not affiliated with any league, club, the IOC or Riot Games.
 
-Rebuild: `npm run maps`, `npm run puzzles` (logic grid pools), `npm run pages` (HTML pages from `src/registry.js`).
+## Project structure
 
-## Docs
+```
+index.html, play/   generated pages (npm run pages)
+src/engine/         data loading, seeded RNG, i18n, text matching, storage
+src/ui/             page shell, search, badges, toasts
+src/games/<id>/     one folder per game (logic.js is pure and tested)
+src/registry.js     list of games
+styles/             shared and per-game CSS
+data/<sport>/       teams, players, lists (docs/DATA.md)
+puzzles/, maps/     generated logic grids and map outlines
+scripts/            local server, page/puzzle/map generators, data pipelines
+tests/              node --test unit tests and fixtures
+vendor/             Pebble tokens, fonts, flags
+```
 
-- [`PLAN.md`](PLAN.md): the game ideas and decisions
-- [`docs/DATA.md`](docs/DATA.md): data format
-- [`docs/GAME-API.md`](docs/GAME-API.md): how a game plugs into the shell
+Docs: [PLAN.md](PLAN.md) (game ideas and decisions), [docs/DATA.md](docs/DATA.md) (data format),
+[docs/GAME-API.md](docs/GAME-API.md) (how a game plugs into the shell).
+
+## Contributing
+
+1. Create a branch: `feat/<topic>` or `fix/<topic>`.
+2. `npm test` passes and coverage does not drop.
+3. Commits follow Conventional Commits (`feat:`, `fix:`, `docs:`, `chore:`).
+4. Open a PR with a short description, and a screenshot for UI changes.
+
+Details in [CONTRIBUTING.md](CONTRIBUTING.md). Coding agents: see [AGENTS.md](AGENTS.md).
+
+## License
+
+`package.json` declares MIT, but the repo has no LICENSE file yet. Data derived from Wikipedia and Leaguepedia is
+CC BY-SA; flags are MIT (`vendor/flags/LICENSE`).

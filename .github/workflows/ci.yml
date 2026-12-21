@@ -1,0 +1,29 @@
+name: CI
+
+on:
+  push:
+    branches: [dev]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Unit tests with coverage
+        run: npm run test:ci
+      - uses: tdouillard/hub/.github/actions/test-badges@dev
+        if: always()
+        with:
+          junit: junit.xml
+          lcov: lcov.info
+      - name: Validate data
+        run: npm run check:data
