@@ -39,8 +39,9 @@
 .cm-country { fill: var(--cm-land); stroke: var(--cm-border); stroke-width: 1.2; stroke-linejoin: round; }
 
 /* arrows: thick, warm, drawn in one after the other; loans are dashed and fade in */
+/* sizes scale with the zoom: --cm-u is set on the svg by main.js (1 = whole region, smaller = zoomed in) */
 .cm-arrow {
-  fill: none; stroke: var(--cm-arrow); stroke-width: 8; stroke-linecap: round;
+  fill: none; stroke: var(--cm-arrow); stroke-width: calc(8px * var(--cm-u, 1)); stroke-linecap: round;
   stroke-dasharray: var(--len, 300) var(--len, 300); stroke-dashoffset: 0;
   animation: cm-draw 900ms var(--pb-ease-out) var(--delay, 0s) both;
 }
@@ -52,18 +53,21 @@
 @keyframes cm-draw { from { stroke-dashoffset: var(--len, 300); } to { stroke-dashoffset: 0; } }
 @keyframes cm-fade { from { opacity: 0; } to { opacity: 1; } }
 
-.cm-star { fill: var(--cm-star); stroke: var(--cm-land); stroke-width: 3; stroke-linejoin: round; }
+.cm-star { fill: var(--cm-star); stroke: var(--cm-land); stroke-width: calc(2px * var(--cm-u, 1)); stroke-linejoin: round; }
 .cm-star--first { fill: var(--pb-accent); }
-.cm-badge { fill: var(--cm-badge); stroke: var(--cm-star); stroke-width: 1.6; }
-.cm-badge-num { fill: var(--pb-text); font-family: var(--pb-font-display); font-weight: 800; font-size: 26px; }
+.cm-badge { fill: var(--cm-badge); stroke: var(--cm-star); stroke-width: calc(1.4px * var(--cm-u, 1)); }
+.cm-badge-num { fill: var(--pb-text); font-family: var(--pb-font-display); font-weight: 800; font-size: calc(18px * var(--cm-u, 1)); }
 
-/* years on the map appear with the first hint */
-.cm-year {
-  fill: var(--pb-text); font-family: var(--pb-font-display); font-weight: 800; font-size: 28px;
-  stroke: var(--cm-land); stroke-width: 7px; stroke-linejoin: round; paint-order: stroke;
+/* season tags (pebble pills under each star) appear with the first hint */
+.cm-tag {
+  fill: var(--cm-badge); stroke: var(--cm-star); stroke-width: calc(1px * var(--cm-u, 1));
   opacity: 0; transition: opacity var(--pb-t-med) var(--pb-ease-out);
 }
-.cm-svg--years .cm-year { opacity: 1; }
+.cm-year {
+  fill: var(--pb-text); font-family: var(--pb-font-display); font-weight: 800; font-size: calc(18px * var(--cm-u, 1));
+  font-variant-numeric: tabular-nums; opacity: 0; transition: opacity var(--pb-t-med) var(--pb-ease-out);
+}
+.cm-svg--years .cm-tag, .cm-svg--years .cm-year { opacity: 1; }
 
 /* ===== side panel: guesses and hints ===== */
 .cm-side { align-content: start; min-width: 0; }
@@ -98,6 +102,7 @@
 .cm-club__text strong { font-weight: 700; overflow-wrap: anywhere; }
 .cm-club__city { font-size: var(--pb-fs-xs); color: var(--pb-mute); font-weight: 600; }
 .cm-flag { font-size: 20px; line-height: 1; }
+.cm-country-name { display: inline-flex; align-items: center; gap: var(--pb-s2); }
 
 /* ===== result summary (inside the result sheet) ===== */
 .cm-summary { display: grid; gap: var(--pb-s2); }

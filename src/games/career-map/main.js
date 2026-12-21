@@ -16,9 +16,14 @@ import * as L from './logic.js';
 
 const GAME = 'career-map';
 const NS = 'http://www.w3.org/2000/svg';
-const STAR = 30; // star radius in viewBox units (maps are 1000 units wide: ~9 px on a 390 px phone)
-const BADGE = 23; // number badge radius
-const YEAR_SIZE = 28; // year label font size (units); labels that would collide with an earlier one are left out
+/* Sizes are in full-map units (the maps are 1000 units wide). The map zooms in on the stops, so every size is multiplied
+   by u = (zoomed width / full width): stars, badges and season tags keep the same size on screen, and the zoom spreads
+   the stops out. CSS sizes use the same factor through --cm-u (career-map.css). */
+const STAR = 22; // star radius
+const BADGE = 15; // number badge radius
+const YEAR_SIZE = 18; // season tag text size; tags that would collide with an earlier one are left out
+const MIN_ZOOM_SPAN = 0.3; // the zoomed box is at least this share of the region's width
+const ZOOM_PAD = 80; // room around the outermost stops (stars, badges, tags)
 
 addStrings({
   en: {
@@ -32,6 +37,7 @@ addStrings({
     'career-map.h.hosts': 'Host cities',
     'career-map.h.nationality': 'Nationality',
     'career-map.h.position': 'Position',
+    'career-map.h.sport': 'Sport',
     'career-map.h.initials': 'Initials',
     'career-map.path': 'Career path',
     'career-map.hit': 'Correct',
@@ -53,6 +59,7 @@ addStrings({
     'career-map.h.hosts': 'Villes hôtes',
     'career-map.h.nationality': 'Nationalité',
     'career-map.h.position': 'Poste',
+    'career-map.h.sport': 'Sport',
     'career-map.h.initials': 'Initiales',
     'career-map.path': 'Parcours',
     'career-map.hit': 'Bon joueur',
@@ -74,6 +81,7 @@ addStrings({
     'career-map.h.hosts': 'Gastgeberstädte',
     'career-map.h.nationality': 'Nationalität',
     'career-map.h.position': 'Position',
+    'career-map.h.sport': 'Sportart',
     'career-map.h.initials': 'Initialen',
     'career-map.path': 'Karriere',
     'career-map.hit': 'Richtig',
@@ -121,39 +129,56 @@ function starPoints(x, y, R) {
 }
 
 /**
- * Map position of every stop. A club visited again later (not right after) is nudged sideways so both stars stay
- * visible; consecutive stops in the same city stay put and are joined by a loop.
+ * Map position of every stop, in map units, for stars of radius R. A club visited again later (not right after) is
+ * nudged sideways so both stars stay visible; consecutive stops in the same city stay put and are joined by a loop.
  */
-function stopPositions(stops, proj) {
+function stopPositions(stops, proj, R) {
   const counts = new Map();
   const out = [];
-  stops.forEach((s, i) => {
+  stops.forEach((s) => {
     const [x, y] = projectPoint(s.lat, s.lng, proj);
     const key = `${Math.round(x)}:${Math.round(y)}`;
     const n = counts.get(key) ?? 0;
     counts.set(key, n + 1);
     // every later visit to an already used place gets its own star, fanned out around it, so no star hides another
     const angle = -Math.PI / 4 + (n - 1) * (Math.PI / 3);
-    out.push(n > 0 ? { x: x + Math.cos(angle) * STAR * 2.2, y: y + Math.sin(angle) * STAR * 2.2 } : { x, y });
+    out.push(n > 0 ? { x: x + Math.cos(angle) * R * 2.2, y: y + Math.sin(angle) * R * 2.2 } : { x, y });
   });
   return out;
 }
 
-/** Quadratic arrow from a to b, stopping at the star edges; a loop when both stops are in the same place. */
-function arrowPath(a, b) {
+/**
+ * The part of the map to draw: the whole region, or a box around the stops with the same aspect ratio, so the stops
+ * spread out instead of piling up (a career in one country is then drawn large, not as a dot in the world).
+ */
+function viewOf(stops, proj) {
+  const W = proj.width; const H = proj.height;
+  const pts = stops.map((s) => projectPoint(s.lat, s.lng, proj));
+  const x0 = Math.min(...pts.map((p) => p[0])) - ZOOM_PAD; const x1 = Math.max(...pts.map((p) => p[0])) + ZOOM_PAD;
+  const y0 = Math.min(...pts.map((p) => p[1])) - ZOOM_PAD; const y1 = Math.max(...pts.map((p) => p[1])) + ZOOM_PAD;
+  const w = Math.max(x1 - x0, ((y1 - y0) * W) / H, W * MIN_ZOOM_SPAN);
+  if (w >= W * 0.8) return { x: 0, y: 0, w: W, h: H };
+  const h = (w * H) / W;
+  const x = Math.min(Math.max((x0 + x1) / 2 - w / 2, 0), W - w);
+  const y = Math.min(Math.max((y0 + y1) / 2 - h / 2, 0), H - h);
+  return { x, y, w, h };
+}
+
+/** Quadratic arrow from a to b, stopping at the star edges (R = star radius); a loop when both stops are in one place. */
+function arrowPath(a, b, R) {
   const dx = b.x - a.x; const dy = b.y - a.y;
   const len = Math.hypot(dx, dy);
   if (len < 1) {
     const { x, y } = a;
-    return `M${(x + STAR * 0.35).toFixed(1)} ${(y - STAR * 0.8).toFixed(1)}`
-      + ` C${(x + STAR * 3.4).toFixed(1)} ${(y - STAR * 2.6).toFixed(1)} ${(x + STAR * 3.4).toFixed(1)} ${(y + STAR * 2.6).toFixed(1)}`
-      + ` ${(x + STAR * 0.35).toFixed(1)} ${(y + STAR * 0.8).toFixed(1)}`;
+    return `M${(x + R * 0.35).toFixed(1)} ${(y - R * 0.8).toFixed(1)}`
+      + ` C${(x + R * 3.4).toFixed(1)} ${(y - R * 2.6).toFixed(1)} ${(x + R * 3.4).toFixed(1)} ${(y + R * 2.6).toFixed(1)}`
+      + ` ${(x + R * 0.35).toFixed(1)} ${(y + R * 0.8).toFixed(1)}`;
   }
   const ux = dx / len; const uy = dy / len;
-  const off = STAR + 6;
+  const off = R + R * 0.3;
   const sx = a.x + ux * off; const sy = a.y + uy * off;
   const ex = b.x - ux * off; const ey = b.y - uy * off;
-  const bend = Math.min(0.2 * len, 110);
+  const bend = Math.min(0.2 * len, R * 5);
   const cx = (sx + ex) / 2 - uy * bend; const cy = (sy + ey) / 2 + ux * bend;
   return `M${sx.toFixed(1)} ${sy.toFixed(1)} Q${cx.toFixed(1)} ${cy.toFixed(1)} ${ex.toFixed(1)} ${ey.toFixed(1)}`;
 }
@@ -161,13 +186,16 @@ function arrowPath(a, b) {
 /** The map: sea, land, arrows (drawn in, once), stars with number badges, year labels (shown from hint 1). */
 function buildMap(map, stops) {
   const proj = map.proj;
-  const pos = stopPositions(stops, proj);
+  const view = viewOf(stops, proj);
+  const u = view.w / proj.width; // map units per full-map unit (1 = the whole region)
+  const R = STAR * u; const B = BADGE * u; const FS = YEAR_SIZE * u;
+  const pos = stopPositions(stops, proj, R);
   const arrows = [];
   const arrowLayer = svgEl('g', { class: 'cm-arrows' });
   for (let i = 0; i < stops.length - 1; i++) {
     const loan = stops[i + 1].loan;
     const path = svgEl('path', {
-      class: `cm-arrow${loan ? ' cm-arrow--loan' : ''}`, d: arrowPath(pos[i], pos[i + 1]),
+      class: `cm-arrow${loan ? ' cm-arrow--loan' : ''}`, d: arrowPath(pos[i], pos[i + 1], R),
       'marker-end': 'url(#cm-head)',
     });
     arrowLayer.append(path);
@@ -176,38 +204,43 @@ function buildMap(map, stops) {
 
   const starLayer = svgEl('g', { class: 'cm-stops' });
   const yearLayer = svgEl('g', { class: 'cm-years' });
-  const sizes = stops.map((s) => (s.medals ? STAR * (0.85 + 0.15 * Math.min(s.medals, 4)) : STAR));
-  // number badges first: year labels must not cover them (or each other)
+  const sizes = stops.map((s) => (s.medals ? R * (0.85 + 0.15 * Math.min(s.medals, 4)) : R));
+  // number badges first: season tags must not cover them (or each other)
   const taken = stops.map((_, i) => {
     const bx = pos[i].x + sizes[i] * 0.8; const by = pos[i].y - sizes[i] * 0.8;
-    return { x0: bx - BADGE, x1: bx + BADGE, y0: by - BADGE, y1: by + BADGE };
+    return { x0: bx - B, x1: bx + B, y0: by - B, y1: by + B };
   });
   stops.forEach((s, i) => {
     const size = sizes[i];
     const { x, y } = pos[i];
-    const bx = taken[i].x0 + BADGE; const by = taken[i].y0 + BADGE;
+    const bx = taken[i].x0 + B; const by = taken[i].y0 + B;
     starLayer.append(
       svgEl('polygon', { class: `cm-star${i === 0 ? ' cm-star--first' : ''}`, points: starPoints(x, y, size) }),
-      svgEl('circle', { class: 'cm-badge', cx: bx.toFixed(1), cy: by.toFixed(1), r: BADGE }),
+      svgEl('circle', { class: 'cm-badge', cx: bx.toFixed(1), cy: by.toFixed(1), r: B.toFixed(2) }),
       svgEl('text', { class: 'cm-badge-num', x: bx.toFixed(1), y: by.toFixed(1), 'text-anchor': 'middle', 'dominant-baseline': 'central' }, String(i + 1)),
     );
   });
+  // season tag: a pebble pill right under its star (the number and the season read as one vertical stack)
   stops.forEach((s, i) => {
     const { x, y } = pos[i];
     const text = L.yearsOf(s);
-    const half = (text.length * YEAR_SIZE * 0.3) + 6;
-    const base = y + sizes[i] + YEAR_SIZE + 4;
-    const box = { x0: x - half, x1: x + half, y0: base - YEAR_SIZE, y1: base + 6 };
+    const h = FS * 1.6;
+    const w = text.length * FS * 0.62 + FS * 0.9;
+    const top = y + sizes[i] + FS * 0.25;
+    const box = { x0: x - w / 2, x1: x + w / 2, y0: top, y1: top + h };
     const clash = taken.some((b) => box.x0 < b.x1 && box.x1 > b.x0 && box.y0 < b.y1 && box.y1 > b.y0);
     if (clash) return;
     taken.push(box);
-    yearLayer.append(svgEl('text', { class: 'cm-year', x: x.toFixed(1), y: base.toFixed(1), 'text-anchor': 'middle' }, text));
+    yearLayer.append(
+      svgEl('rect', { class: 'cm-tag', x: box.x0.toFixed(1), y: top.toFixed(1), width: w.toFixed(1), height: h.toFixed(1), rx: (h / 2).toFixed(1) }),
+      svgEl('text', { class: 'cm-year', x: x.toFixed(1), y: (top + h / 2).toFixed(1), 'text-anchor': 'middle', 'dominant-baseline': 'central' }, text),
+    );
   });
 
   const W = proj.width; const H = proj.height;
   const svg = svgEl('svg', {
-    class: 'cm-svg', viewBox: map.viewBox, role: 'img', 'aria-label': t('career-map.mapLabel'),
-    preserveAspectRatio: 'xMidYMid meet',
+    class: 'cm-svg', viewBox: `${view.x.toFixed(1)} ${view.y.toFixed(1)} ${view.w.toFixed(1)} ${view.h.toFixed(1)}`,
+    role: 'img', 'aria-label': t('career-map.mapLabel'), preserveAspectRatio: 'xMidYMid meet',
   },
   svgEl('defs', {},
     svgEl('marker', { id: 'cm-head', viewBox: '0 0 10 10', refX: 9, refY: 5, markerWidth: 3.2, markerHeight: 3.2, markerUnits: 'strokeWidth', orient: 'auto' },
@@ -215,6 +248,7 @@ function buildMap(map, stops) {
   svgEl('rect', { class: 'cm-sea', x: 0, y: 0, width: W, height: H }),
   svgEl('g', { class: 'cm-land' }, ...map.paths.map((d) => svgEl('path', { class: 'cm-country', d }))),
   arrowLayer, starLayer, yearLayer);
+  setVars(svg, { '--cm-u': u.toFixed(4) });
   return { svg, arrows };
 }
 
@@ -244,8 +278,22 @@ function stopLabel(stop, lang) {
 }
 
 function hintName(index, sport) {
-  const key = L.HINTS[index] === 'clubs' && L.isOlympics(sport) ? 'hosts' : L.HINTS[index];
+  let key = L.HINTS[index];
+  if (key === 'clubs' && L.isOlympics(sport)) key = 'hosts';
+  if (key === 'position' && L.isOlympics(sport)) key = 'sport';
   return t(`career-map.h.${key}`);
+}
+
+/** Olympic "position" is the sport slug ("gymnastics", "tug-of-war"): shown as "Gymnastics", "Tug of war". */
+const sportLabel = (slug) => {
+  const s = String(slug ?? '').replace(/-/g, ' ');
+  return s.charAt(0).toUpperCase() + s.slice(1);
+};
+
+/** Nationality: the flag image, then the country name (a flag emoji does not render on Windows, see badge.js). */
+function countryNode(code, lang) {
+  if (!code) return '—';
+  return el('span', { class: 'cm-country-name' }, flag(code), el('span', {}, countryName(code, lang)));
 }
 
 /* ---------- game ---------- */
@@ -332,8 +380,10 @@ bootGame({
         el('span', { class: `cm-row__value${on ? '' : ' cm-row__value--hidden'}` }, on ? value : '—'));
       rows.push(row(hintName(0, ctx.sport), puzzle.stops.map(L.yearsOf).join(' · '), shown.years));
       rows.push(row(hintName(1, ctx.sport), el('span', { class: 'cm-stop-list' }, puzzle.stops.map((s) => stopLabel(s, lang))), shown.clubs));
-      rows.push(row(t('career-map.h.nationality'), `${flag(answer.nationality?.[0])} ${countryName(answer.nationality?.[0], lang)}`.trim(), shown.nationality));
-      rows.push(row(t('career-map.h.position'), (answer.positions ?? []).join(' · '), shown.position));
+      rows.push(row(t('career-map.h.nationality'), countryNode(answer.nationality?.[0], lang), shown.nationality));
+      const positions = answer.positions ?? [];
+      const positionText = L.isOlympics(ctx.sport) ? sportLabel(positions[0]) : positions.join(' · ');
+      rows.push(row(hintName(3, ctx.sport), positionText, shown.position));
       rows.push(row(t('career-map.h.initials'), L.initialsOf(answer.name), shown.initials));
       hintsBox.replaceChildren(...rows);
       paintIcons(guessList);
