@@ -8,6 +8,9 @@ import { recordDaily, markPlayedToday, getStats, getPref, setPref } from '../eng
 import { SPORTS, gameById } from '../registry.js';
 import { showResult } from './result.js';
 import { el } from './dom.js';
+import { initDropdowns } from '../../vendor/pebble/dropdown.js';
+
+let dropdownsReady = false; // initDropdowns() runs once per page: it also enhances selects added later
 
 export function currentTheme() { return document.documentElement.getAttribute('data-theme') || 'light'; }
 function setTheme(theme) {
@@ -22,8 +25,10 @@ export function renderTopBar({ homeHref = './', title } = {}) {
   paintTheme();
   themeBtn.addEventListener('click', () => { setTheme(currentTheme() === 'dark' ? 'light' : 'dark'); paintTheme(); });
 
-  const langSel = el('select', { class: 'select', 'aria-label': t('lang') },
+  // a Pebble dropdown (rounded list, themed) instead of the browser's native list; the select keeps the value
+  const langSel = el('select', { class: 'pb-select', 'aria-label': t('lang') },
     LANGUAGES.map((l) => el('option', { value: l, selected: l === getLang() || undefined }, l.toUpperCase())));
+  if (!dropdownsReady) { initDropdowns(); dropdownsReady = true; }
   langSel.addEventListener('change', () => { setLang(langSel.value); location.reload(); });
 
   return el('header', { class: 'top' }, el('div', { class: 'top__inner' },

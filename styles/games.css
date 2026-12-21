@@ -1,3 +1,5 @@
+@import url("../vendor/pebble/dropdown.css");
+
 /* Daily Games shared styles. Tokens come from Pebble (vendor/pebble/tokens.css), components are the Hub's (hub/styles/hub.css)
    plus the shared game parts. Each game has its own styles/<game>.css. No inline styles anywhere (CSP): dynamic values
    go through CSS custom properties set with element.style.setProperty(). */

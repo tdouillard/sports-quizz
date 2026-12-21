@@ -96,7 +96,7 @@ bootGame({
       mount(list, savedList ? raw : null);
     } else {
       // Practice: any list of the sport, or a random one (drawn from the practice seed).
-      const select = el('select', { class: 'select' },
+      const select = el('select', { class: 'pb-select' },
         el('option', { value: 'random' }, t('fill-list.random')),
         lists.map((l, i) => el('option', { value: String(i), selected: l.id === list.id || undefined }, tx(l.title))));
       select.addEventListener('change', () => {
