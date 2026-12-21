@@ -9,6 +9,7 @@ import { paintIcons } from '../../icons.js';
 import { t, tx } from '../../engine/i18n.js';
 import { cellName } from './clues.js';
 import { hintsOf } from './logic.js';
+import { rosterGroups } from './roster.js';
 
 export function createBoard({ root, puzzle, info, handlers }) {
   const { rows, cols, cells } = puzzle;
@@ -24,29 +25,41 @@ export function createBoard({ root, puzzle, info, handlers }) {
   const timer = el('span', { class: 'lg-timer', 'aria-live': 'off' }, '0:00');
   const helpBtn = el('button', { class: 'btn btn--ghost', type: 'button' });
   const giveBtn = el('button', { class: 'btn btn--ghost', type: 'button' });
+  // the grid's teams by conference / division (or league, region): a reference for the attribute hints
+  const teamsBtn = el('button', { class: 'btn btn--ghost', type: 'button', 'aria-haspopup': 'dialog' },
+    el('span', { 'data-icon': 'list', 'aria-hidden': 'true' }), t('logic-grid.teams'));
+  teamsBtn.addEventListener('click', () => openTeams());
   helpBtn.addEventListener('click', () => handlers.help());
   giveBtn.addEventListener('click', () => handlers.giveUp());
 
   const board = el('div', { class: 'lg-board', role: 'group', 'aria-label': t('logic-grid.board') });
   setVars(board, { '--lg-cols': String(cols) });
+  if (cols >= 5) board.classList.add('lg-board--dense'); // 5 columns (NBA 6 x 5): compact tiles on phones
   const hintTitle = el('h2', { class: 'lg-hints__title' });
   const hintList = el('ol', { class: 'lg-hintlist' });
-  const hintsPanel = el('section', { class: 'lg-hints panel' }, hintTitle, hintList);
+  // used hints (every cell they mention is found) stay one tap away, collapsed; the open list is what to work on
+  const usedSummary = el('summary', { class: 'lg-hints__usedsummary' });
+  const usedList = el('ol', { class: 'lg-hintlist' });
+  const usedBox = el('details', { class: 'lg-hints__used' }, usedSummary, usedList);
+  const hintsPanel = el('section', { class: 'lg-hints panel' }, hintTitle, hintList, usedBox);
 
   const dialog = el('dialog', { class: 'sheet lg-picker', 'aria-labelledby': 'lg-picker-title' });
   dialog.addEventListener('close', () => {
     const cell = lastPick;
     if (cell != null) board.querySelector(`[data-guess="${cell}"]`)?.focus({ preventScroll: true });
   });
+  const teamsDialog = el('dialog', { class: 'sheet lg-picker lg-teams', 'aria-labelledby': 'lg-teams-title' });
+  teamsDialog.addEventListener('close', () => teamsBtn.focus({ preventScroll: true }));
 
   root.replaceChildren(
     el('div', { class: 'lg-bar' },
       el('div', { class: 'lg-meta' }, found, mistakes, timer),
-      el('div', { class: 'lg-actions' }, helpBtn, giveBtn)),
+      el('div', { class: 'lg-actions' }, teamsBtn, helpBtn, giveBtn)),
     status,
     el('div', { class: 'lg-layout' }, el('div', { class: 'lg-main' }, board), hintsPanel),
     el('p', { class: 'hint' }, t('logic-grid.help')),
     dialog,
+    teamsDialog,
   );
   paintIcons(root);
 
@@ -56,7 +69,7 @@ export function createBoard({ root, puzzle, info, handlers }) {
     const hintBtn = e.target.closest?.('[data-hint]');
     if (hintBtn) showHints(Number(hintBtn.dataset.hint), null);
   });
-  hintList.addEventListener('click', (e) => {
+  hintsPanel.addEventListener('click', (e) => {
     const item = e.target.closest?.('[data-hint-cell]');
     if (item) showHints(Number(item.dataset.hintCell), Number(item.dataset.hintIndex));
   });
@@ -90,27 +103,32 @@ export function createBoard({ root, puzzle, info, handlers }) {
         'aria-label': t('logic-grid.hintAria', { cell: label, n: count }),
         'aria-pressed': String(shown.some((s) => s.cell === i)),
       },
-      el('span', { 'data-icon': 'bulb', 'aria-hidden': 'true' }), t('logic-grid.hintBtn'),
+      el('span', { 'data-icon': 'bulb', 'aria-hidden': 'true' }), el('span', { class: 'lg-cell__hintword' }, t('logic-grid.hintBtn')),
       count > 1 ? el('span', { class: 'lg-cell__count' }, String(count)) : null) : null);
   }
 
+  function hintItem(h) {
+    const open = shown.some((s) => s.cell === h.cell && (s.index === null || s.index === h.index));
+    return el('li', { class: `lg-hint${h.validated ? ' lg-hint--done' : ''}` },
+      el('button', {
+        class: 'lg-hintitem', type: 'button', 'data-hint-cell': h.cell, 'data-hint-index': h.index,
+        'aria-pressed': String(open), title: h.validated ? t('logic-grid.doneTitle') : null,
+      },
+      el('span', { class: 'lg-hintitem__cell' }, cellName(h.cell, cols)),
+      el('span', { class: 'lg-hintitem__text' }, tx(h.text)),
+      h.validated ? el('span', { class: 'badge badge--ok' }, el('span', { 'data-icon': 'check', 'aria-hidden': 'true' }), t('logic-grid.done')) : null));
+  }
+
+  /* Open hints (shown, not used up) in the list; used hints in the collapsed block below. */
   function renderHints(hints) {
-    hintTitle.textContent = t('logic-grid.hintsTitle', { n: hints.length });
-    if (!hints.length) {
-      hintList.replaceChildren(el('li', { class: 'hint lg-hintlist__empty' }, t('logic-grid.hintsEmpty')));
-      return;
-    }
-    hintList.replaceChildren(...hints.map((h) => {
-      const open = shown.some((s) => s.cell === h.cell && (s.index === null || s.index === h.index));
-      return el('li', { class: `lg-hint${h.validated ? ' lg-hint--done' : ''}` },
-        el('button', {
-          class: 'lg-hintitem', type: 'button', 'data-hint-cell': h.cell, 'data-hint-index': h.index,
-          'aria-pressed': String(open), title: h.validated ? t('logic-grid.doneTitle') : null,
-        },
-        el('span', { class: 'lg-hintitem__cell' }, cellName(h.cell, cols)),
-        el('span', { class: 'lg-hintitem__text' }, tx(h.text)),
-        h.validated ? el('span', { class: 'badge badge--ok' }, el('span', { 'data-icon': 'check', 'aria-hidden': 'true' }), t('logic-grid.done')) : null));
-    }));
+    const open = hints.filter((h) => !h.validated);
+    const used = hints.filter((h) => h.validated);
+    hintTitle.textContent = t('logic-grid.hintsTitle', { n: open.length });
+    if (open.length) hintList.replaceChildren(...open.map(hintItem));
+    else hintList.replaceChildren(el('li', { class: 'hint lg-hintlist__empty' }, t('logic-grid.hintsEmpty')));
+    usedList.replaceChildren(...used.map(hintItem));
+    usedSummary.textContent = t('logic-grid.usedHints', { n: used.length });
+    usedBox.hidden = used.length === 0;
   }
 
   function render() {
@@ -173,6 +191,37 @@ export function createBoard({ root, puzzle, info, handlers }) {
     search.focus();
   }
 
+  /** The teams sheet: every team of the grid, grouped (roster.js); found ones carry their cell, hidden ones stay neutral. */
+  function openTeams() {
+    const cellOf = new Map(cells.map((id, i) => [id, i]));
+    const recs = cells.map((id) => ({ id, ...info(id) }));
+    const teamItem = (r) => {
+      const c = cellOf.get(r.id);
+      const isFound = state?.revealed[c];
+      return el('li', { class: `lg-teams__team${isFound ? ' lg-teams__team--found' : ''}` },
+        teamBadge(r, { size: 'sm' }),
+        el('span', { class: 'lg-teams__name' }, el('strong', {}, r.nick), r.city ? el('span', { class: 'lg-teams__city' }, r.city) : null),
+        isFound ? el('span', { class: 'badge badge--ok', title: t('logic-grid.teamFound', { cell: cellName(c, cols) }) },
+          el('span', { 'data-icon': 'check', 'aria-hidden': 'true' }), cellName(c, cols)) : null);
+    };
+    const groups = rosterGroups(recs).map((g) => el('section', { class: 'lg-teams__group' },
+      el('h3', { class: 'lg-teams__title' }, `${tx(g.label)} (${g.subs.reduce((n, s) => n + s.items.length, 0)})`),
+      ...g.subs.map((s) => el('div', { class: 'lg-teams__sub' },
+        s.label ? el('h4', { class: 'lg-teams__subtitle' }, tx(s.label)) : null,
+        el('ul', { class: 'lg-teams__list' }, s.items.map(teamItem))))));
+    const close = el('button', { class: 'btn btn--ghost', type: 'button' }, t('logic-grid.teamsClose'));
+    close.addEventListener('click', () => teamsDialog.close());
+    teamsDialog.replaceChildren(
+      el('h2', { class: 'sheet__title', id: 'lg-teams-title' }, t('logic-grid.teamsTitle')),
+      el('p', { class: 'sheet__body' }, t('logic-grid.teamsHelp')),
+      el('div', { class: 'lg-teams__groups' }, groups),
+      el('div', { class: 'sheet__actions' }, close),
+    );
+    paintIcons(teamsDialog);
+    teamsDialog.showModal();
+    close.focus();
+  }
+
   function setFinished(f) {
     flags = { finished: !!f };
     if (flags.finished && dialog.open) dialog.close();
@@ -189,6 +238,7 @@ export function createBoard({ root, puzzle, info, handlers }) {
     setTimer(text) { timer.textContent = text; },
     destroy() {
       if (dialog.open) dialog.close();
+      if (teamsDialog.open) teamsDialog.close();
     },
   };
 }

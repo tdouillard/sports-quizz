@@ -1,16 +1,19 @@
 /* Logic-grid puzzle generation (pure; run at build time by scripts/puzzles/logic-grid.js, and by the tests).
    A puzzle is a chain of deductions a player can follow from one revealed cell:
-   1. random layout, with a few attribute sets and sometimes an alphabetical row planted so that set clues exist;
-   2. every true candidate clue for that layout is built (clues.js). Alphabetical clues are left out: they are lazy
-      constraints that propagation cannot use to pin a cell;
-   3. a random start cell is revealed. Its team carries 2–3 hints, chosen so that they combine into the first deduction;
+   1. random layout, with a few attribute sets planted on lines so that line clues exist (clues.js);
+   2. every true candidate clue for that layout is built (clues.js). A candidate names the cells of the teams it
+      constrains (refs: the hint is used up once they are all found) and the cells it names (marks: highlighted);
+   3. a random start cell is revealed. Its team carries 2 hints that narrow the grid, then (if nothing is pinned yet) a
+      third one that pins a cell;
    4. repeat: deduce (solver.deduce) from the revealed cells and ALL hints collected so far. Every team it pins is
-      revealed (and shows all its hints). When nothing is pinned (a stall), hints are added to revealed teams:
-      first theme clues (set clues: conference, division, city…) that narrow the grid, as long as they keep narrowing;
-      then, if still nothing is pinned, one relational clue that pins a cell, and a direct pin only as a last resort.
-      A team carries at most MAX_HINTS hints, and some revealed teams carry none;
-   5. checks: the solution is unique given what the player knows (the hints and the start cell), and replaying the
-      chain reaches every cell. */
+      revealed in a new wave, and shows all its hints. On a stall, one hint is added to a revealed team: the best one
+      that pins a cell; if none, one hint that narrows the grid, then one that pins.
+   Rules checked while building:
+   - a hint, taken alone with what the player knows when it is shown (the teams revealed in its carrier's wave), pins no
+     cell: deductions come from combining hints;
+   - at most MAX_OPEN hints are open (shown and not used up) at any time; replaying the chain confirms it;
+   - a team carries at most MAX_HINTS hints;
+   - the solution is unique given the hints and the start cell, and replaying the chain reaches every cell. */
 
 import { shuffle } from '../../engine/seed.js';
 import { buildProblem, extendProblem, enumerate, deduce } from './solver.js';
@@ -18,18 +21,19 @@ import { buildSets, makeCandidates, nickRanks } from './clues.js';
 
 const range = (n) => Array.from({ length: n }, (_, i) => i);
 
-const MAX_HINTS = 3; // per team: hints gather on a few tiles, the others show no hint button
-const START_HINTS = 2; // the start tile gets 2 hints before its first pin; the last slot stays free for that pin
-const THEME = new Set(['setIn', 'setNo', 'setSame']); // set clues: attributes (conference, division, city, tags…)
-const THEME_MAX = 0; // set clues added per stall before a pin is tried: 0 = only clues that pin a cell (fewer hints per grid)
-const PLANTED = 4; // attribute sets made true in the layout (sets only give clues when their members line up) // theme clues added per stall before a pin is tried
-const SAMPLE = 30; // relational candidates evaluated per team and step
-const COST = { at: 3, notAt: 1.5 }; // multipliers on the score (lower wins); other kinds cost 1
-/* Name-initial sets ("whose name starts with M") are trivia, not team attributes: they are left out of the theme pass
-   and only used as a last resort, at this multiplier. */
-const isInitial = (c) => c.key.startsWith('initial:');
-const notInitial = (c) => !isInitial(c);
-const INITIAL_COST = 4;
+export const MAX_HINTS = 3; // per team: hints gather on a few tiles, the others show no hint button
+export const MAX_OPEN = 6; // hints shown and not used up at the same time (the hint list stays short)
+const START_HINTS = 2; // the start tile gets 2 narrowing hints before its first pin
+const PLANTED = 4; // attribute sets made true on a line in the layout (set clues only exist when their members line up)
+const SAMPLE_OWNED = 160; // relational candidates evaluated per stall
+const SAMPLE_SHARED = 200; // shared (set, cell, superlative) candidates evaluated per stall
+const MAX_NARROW = 2; // narrowing hints a stall may add before its pin (big grids need two hints to combine)
+const KIND_COST = { lineOf: 1.3, corner: 1.3, above: 1.2, sameLine: 1.2, nearAttr: 1.15 }; // multipliers on the score (lower wins)
+const PLAYER_COST = 1.8; // player career clues ("X played for…", "All of X's teams…") are trivia: they lose most ties
+export const MAX_PLAYER_HINTS = 4; // per grid
+const INITIAL_COST = 4; // name-initial sets are trivia: last resort
+const THEME = new Set(['setIn', 'setNo', 'setSame']); // set clues on lines (conference, division, city, tags…)
+const isInitial = (c) => (c.set ?? '').startsWith('initial:');
 
 function makeLayout(ents, sets, rows, cols, rng) {
   const N = rows * cols;
@@ -43,7 +47,7 @@ function makeLayout(ents, sets, rows, cols, rng) {
     cellOf[t1] = c2; cellOf[t2] = c1;
   };
   let planted = 0;
-  for (const S of shuffle(rng, sets)) {
+  for (const S of shuffle(rng, sets.filter((s) => s.line))) {
     if (planted >= PLANTED) break;
     if (rng() < 0.4) continue;
     const n = S.members.length;
@@ -62,7 +66,7 @@ function makeLayout(ents, sets, rows, cols, rng) {
     planted++;
   }
   if (rng() < 0.5) {
-    // alphabetical row: sort the teams of one row by nick
+    // alphabetical row: sort the teams of one row by nick (the layout only; no clue needs it)
     const R = Math.floor(rng() * rows);
     const rowCells = range(cols).map((k) => R * cols + k);
     const rowTeams = rowCells.map((c) => teamAt[c]).sort((a, b) => rank[a] - rank[b]);
@@ -78,38 +82,16 @@ let lastFail = '';
 function fail(why) { lastFail = why; return null; }
 export const failureReason = () => lastFail;
 
-/* Cells a clue talks about (what the player highlights and validates). A set clue names a line (row / column) or its
-   members: "All East teams are in row B" → row B; "No East team is in column 1" → column 1; "share the same row" → members. */
-function refsOf(c, cellOf) {
-  const cellsWhere = (mask, v) => range(mask.length).filter((x) => mask[x] === v);
-  if (c.kind === 'setIn') return cellsWhere(c.cons[0].allow, 1);
-  if (c.kind === 'setNo') return cellsWhere(c.cons[0].allow, 0);
-  // "X is in row B" points at the whole row (the mask of the named team's line), not only at X's cell
-  if (c.kind === 'lineOf') return cellsWhere(c.cons[0].allow, 1);
-  // "same row" / "same column" clues point at the whole line, like "is in row B"
-  if (c.lineCells) return c.lineCells.slice();
-  return [...new Set(c.cons.flatMap((k) => (k.type === 'un' ? [cellOf[k.t]] : [cellOf[k.a], cellOf[k.b]])))].sort((a, b) => a - b);
-}
-
-/* Cells the player may see highlighted before solving anything: only what the clue text itself names. "X is in
-   column 3" → column 3, "X is not in B2" → B2, "X is in a corner" → the corners, "Y shares X's row" → X's row (X is
-   found). Never a hidden team's own cell: "X is touching Y" or "X is above Y" mark nothing (refs found later light up). */
-function marksOf(c) {
-  const cellsWhere = (mask, v) => Array.from(mask.keys()).filter((x) => mask[x] === v);
-  if (['at', 'lineOf', 'corner', 'setIn'].includes(c.kind)) return cellsWhere(c.cons[0].allow, 1);
-  if (['notAt', 'setNo'].includes(c.kind)) return cellsWhere(c.cons[0].allow, 0);
-  if (c.kind === 'sameLine') return c.lineCells.slice();
-  return [];
-}
-
 /**
- * Replays the path a player follows: the start (team, cell) is revealed, pinned teams are revealed in turn, and every
- * revealed team brings all its hints (hints: Map team → constraint list). True when every cell gets revealed.
+ * Walks the path a player follows: the start (team, cell) is revealed, pinned teams are revealed in waves, and every
+ * revealed team brings all its hints (chain.hints: Map team → [{ cons, refs }]). visit(reveal, known) is called at
+ * each wave (reveal: Map team → cell, known: Set of revealed cells). Returns true when every cell gets revealed.
  */
-export function replayChain({ rows, cols, start, hints }) {
+function walk({ rows, cols, start, hints }, visit) {
   const reveal = new Map([[start.team, start.cell]]);
   for (;;) {
-    const cons = [...reveal.keys()].flatMap((t) => hints.get(t) ?? []);
+    visit(reveal, new Set(reveal.values()));
+    const cons = [...reveal.keys()].flatMap((t) => (hints.get(t) ?? []).flatMap((h) => h.cons));
     const r = deduce(buildProblem(rows, cols, cons), reveal);
     if (!r) return false;
     if (!r.pins.size) break;
@@ -118,98 +100,126 @@ export function replayChain({ rows, cols, start, hints }) {
   return reveal.size === rows * cols;
 }
 
+/** True when the chain reaches every cell by deduction. */
+export function replayChain(chain) {
+  return walk(chain, () => {});
+}
+
+/** Most hints a player sees open at once along the chain (hints of revealed teams that still name a hidden cell). */
+export function peakOpen(chain) {
+  let peak = 0;
+  walk(chain, (reveal, known) => {
+    let open = 0;
+    for (const t of reveal.keys()) {
+      for (const h of chain.hints.get(t) ?? []) if (h.refs.some((c) => !known.has(c))) open++;
+    }
+    peak = Math.max(peak, open);
+  });
+  return peak;
+}
+
 function attempt({ id, pool, players, rows, cols, rng }) {
   const N = rows * cols;
   const sets = buildSets(pool, players, rows, cols);
   const { cellOf, teamAt } = makeLayout(pool, sets, rows, cols, rng);
-  const cands = makeCandidates({ rows, cols, ents: pool, sets, cellOf, rng })
-    .filter((c) => c.kind !== 'alpha' && c.cons.every((k) => k.type !== 'lazy'));
-  for (const c of cands) c.refs = refsOf(c, cellOf);
-  const shared = cands.filter((c) => c.subj < 0); // set clues: any revealed team can carry them
+  const cands = makeCandidates({ rows, cols, ents: pool, sets, cellOf });
+  const shared = cands.filter((c) => c.subj < 0); // set clues, superlatives: any revealed team can carry them
   const owned = new Map(); // subject team → its own relational clues
   for (const c of cands) {
     if (c.subj >= 0) { if (!owned.has(c.subj)) owned.set(c.subj, []); owned.get(c.subj).push(c); }
   }
 
   const reveal = new Map(); // team → cell (known for sure)
-  const revealedCells = new Set();
+  const known = new Set(); // revealed cells
+  const wave = new Map(); // team → number of the wave that revealed it
+  const snaps = []; // snaps[w] = reveal after wave w: what the player knows when the hints of that wave show
   const hints = new Map(); // team → [candidate] (at most MAX_HINTS)
+  const commits = []; // [{ team, c }] in commit order
   const used = new Set();
+  const recent = []; // kinds of the last commits
   let base = buildProblem(rows, cols, []);
+  let waveNo = 0;
 
-  const revealTeam = (t) => { reveal.set(t, cellOf[t]); revealedCells.add(cellOf[t]); };
   const count = (u) => hints.get(u)?.length ?? 0;
-  const capacity = () => [...reveal.keys()].filter((u) => count(u) < MAX_HINTS);
-  const freeSlots = () => [...reveal.keys()].reduce((n, u) => n + MAX_HINTS - count(u), 0);
+  const useful = (c) => !used.has(c) && c.refs.some((x) => !known.has(x));
+  const openNow = () => commits.filter(({ c }) => c.refs.some((x) => !known.has(x))).length;
+  // the revealed team with room for a hint that was revealed most recently (ties: fewest hints) carries shared hints
+  const carrierFor = () => [...reveal.keys()]
+    .filter((u) => count(u) < MAX_HINTS)
+    .sort((a, b) => (wave.get(b) - wave.get(a)) || (count(a) - count(b)))[0];
+  /* Open hints the player would see at each wave if c joined u's hints: a hint shows from its carrier's wave, so it is
+     counted at every wave from there to now. True when no wave goes over MAX_OPEN. */
+  const knownAt = (w) => new Set(snaps[w].values());
+  const capOK = (u, c) => {
+    const from = wave.get(u);
+    const list = [...commits, { team: u, c }];
+    for (let w = from; w <= waveNo; w++) {
+      const k = w === waveNo ? known : knownAt(w);
+      let open = 0;
+      for (const h of list) if (wave.get(h.team) <= w && h.c.refs.some((x) => !k.has(x))) open++;
+      if (open > MAX_OPEN) return false;
+    }
+    return true;
+  };
+  const aloneOK = (u, c) => {
+    const r = deduce(buildProblem(rows, cols, c.cons), snaps[wave.get(u)]);
+    return !!r && r.pins.size === 0;
+  };
+  const score = (c, r) => {
+    const pinned = new Set(r.pins.values());
+    const soon = c.refs.every((x) => known.has(x) || pinned.has(x)); // validated by this very wave
+    let s = r.size * (KIND_COST[c.kind] ?? 1) * (isInitial(c) ? INITIAL_COST : 1) * (c.player ? PLAYER_COST : 1) * (soon ? 1 : 1.25);
+    if (recent.slice(-2).includes(c.kind)) s *= 1.5; // variety
+    return s * (1 + 0.1 * rng());
+  };
+  /* Best eligible hint. needPin: it must pin a cell with the hints so far; else it must leave fewer than `cur` options. */
+  const pickHint = (needPin, cur) => {
+    if (openNow() >= MAX_OPEN) return null;
+    const playerFull = commits.filter(({ c }) => c.player).length >= MAX_PLAYER_HINTS;
+    const pool = shuffle(rng, [...reveal.keys()]
+      .filter((u) => count(u) < MAX_HINTS)
+      .flatMap((u) => (owned.get(u) ?? []).filter(useful).map((c) => ({ u, c })))).slice(0, SAMPLE_OWNED);
+    const carrier = carrierFor();
+    if (carrier !== undefined) {
+      pool.push(...shuffle(rng, shared.filter(useful)).slice(0, SAMPLE_SHARED).map((c) => ({ u: carrier, c })));
+    }
+    let best = null, bestS = Infinity;
+    for (const { u, c } of pool) {
+      if (count(u) >= MAX_HINTS || !useful(c) || (playerFull && c.player)) continue;
+      const r = deduce(extendProblem(base, c.cons), reveal);
+      if (!r) continue;
+      if (needPin ? r.pins.size === 0 : r.size >= cur) continue;
+      if (!aloneOK(u, c) || !capOK(u, c)) continue;
+      const s = score(c, r);
+      if (s < bestS) { bestS = s; best = { u, c }; }
+    }
+    return best;
+  };
   const commit = (u, c) => {
     used.add(c);
     hints.set(u, [...(hints.get(u) ?? []), c]);
     base = extendProblem(base, c.cons);
+    commits.push({ team: u, c });
+    recent.push(c.kind);
   };
-  // a hint is useful only while it still mentions a cell that is not revealed yet
-  const useful = (c) => !used.has(c) && c.refs.some((x) => !revealedCells.has(x));
-  // the revealed team that already carries the most hints (ties: first revealed) takes the next set clue: hints gather
-  // on a few teams, so most cells show no hint button at all (the player has to work the rest out)
-  const subjectFor = () => capacity().sort((a, b) => count(b) - count(a))[0];
-  const score = (r, c) => r.size * (COST[c.kind] ?? 1) * (isInitial(c) ? INITIAL_COST : 1);
-  /* Last resort before a direct pin: a name-initial set that pins a cell, carried by the team with the fewest hints. */
-  const lastResortSet = () => {
-    if (!capacity().length) return null;
-    const c = bestShared(true, isInitial);
-    return c ? { u: subjectFor(), c } : null;
-  };
-
-  /* Best set clue for the board: one that narrows the grid (theme pass), or one that pins a cell (needPin). `keep`
-     filters the sets: by default name-initial sets are left out. */
-  const bestShared = (needPin, keep = notInitial) => {
-    const cur = deduce(base, reveal)?.size ?? Infinity;
-    let best = null, bestS = Infinity;
-    for (const c of shared) {
-      if (!useful(c) || !keep(c)) continue;
-      const r = deduce(extendProblem(base, c.cons), reveal);
-      if (!r || (needPin ? !r.pins.size : r.size >= cur)) continue;
-      const s = score(r, c);
-      if (s < bestS) { bestS = s; best = c; }
-    }
-    return best;
-  };
-  /* Best relational clue (of the given teams) that pins a cell; direct pins only when allowAt is set. */
-  const bestOwned = (teams, { needPin, allowAt }) => {
-    let best = null, bestS = Infinity;
-    for (const u of teams) {
-      if (count(u) >= MAX_HINTS) continue; // a full team takes no more hints (start pin included)
-      const all = (owned.get(u) ?? []).filter((c) => useful(c) && (allowAt || c.kind !== 'at'));
-      const rel = shuffle(rng, all.filter((c) => c.kind !== 'at')).slice(0, SAMPLE);
-      for (const c of [...rel, ...all.filter((x) => x.kind === 'at')]) {
-        const r = deduce(extendProblem(base, c.cons), reveal);
-        if (!r || (needPin && !r.pins.size)) continue;
-        const s = score(r, c);
-        if (s < bestS) { bestS = s; best = { u, c }; }
-      }
-    }
-    return best;
-  };
+  const revealTeam = (t) => { reveal.set(t, cellOf[t]); known.add(cellOf[t]); wave.set(t, waveNo); };
 
   const startCell = Math.floor(rng() * N);
   const startTeam = teamAt[startCell];
   revealTeam(startTeam);
-  // the start carries 2–3 hints, combined into the first deduction; one slot stays in reserve for a pin
-  const addStartHint = () => {
-    const b = bestShared(false);
-    if (b) { commit(startTeam, b); return true; }
-    const o = bestOwned([startTeam], { needPin: false, allowAt: false });
-    if (o) { commit(startTeam, o.c); return true; }
-    return false;
-  };
-  const pinsNow = () => deduce(base, reveal).pins.size > 0;
-  while (count(startTeam) < 2) if (!addStartHint()) break;
-  while (count(startTeam) < START_HINTS && !pinsNow()) if (!addStartHint()) break;
-  if (count(startTeam) < 2) return fail('start team has too few usable hints');
-  if (!pinsNow()) {
-    const pin = bestOwned([startTeam], { needPin: true, allowAt: false }) ?? lastResortSet()
-      ?? bestOwned([startTeam], { needPin: true, allowAt: true });
-    if (!pin) return fail('start cell unlocks nothing');
-    commit(pin.u, pin.c);
+  snaps[0] = new Map(reveal);
+
+  // the start carries 2 narrowing hints, then a third one that pins a cell if the two do not
+  for (let i = 0; i < START_HINTS; i++) {
+    const cur = deduce(base, reveal)?.size ?? Infinity;
+    const p = pickHint(false, cur);
+    if (!p) return fail('start team: no hint narrows the grid');
+    commit(p.u, p.c);
+  }
+  if (!deduce(base, reveal)?.pins.size) {
+    const p = pickHint(true, Infinity);
+    if (!p) return fail('start cell unlocks nothing with 3 hints');
+    commit(p.u, p.c);
   }
 
   for (let guard = 0; ; guard++) {
@@ -217,30 +227,30 @@ function attempt({ id, pool, players, rows, cols, rng }) {
     const r = deduce(base, reveal);
     if (!r) return fail('contradiction');
     if (r.pins.size) {
-      for (const [t] of r.pins) revealTeam(t);
+      waveNo++;
+      for (const [t, c] of r.pins) {
+        if (c !== cellOf[t]) return fail('a deduction contradicts the layout');
+        revealTeam(t);
+      }
+      snaps[waveNo] = new Map(reveal);
       continue;
     }
     if (reveal.size === N) break;
-    // stall, theme pass: add set clues while they narrow the grid, until one pins a cell
-    // (one hint slot is kept in reserve for the relational pass, which always has a pin to offer)
-    let progressed = false;
-    for (let k = 0; k < THEME_MAX && freeSlots() > 1; k++) {
-      const b = bestShared(false);
-      if (!b) break;
-      commit(subjectFor(), b);
-      if (deduce(base, reveal).pins.size) { progressed = true; break; }
+    let p = pickHint(true, r.size);
+    for (let k = 0; !p && k < MAX_NARROW; k++) {
+      const cur = deduce(base, reveal)?.size ?? r.size;
+      const narrow = pickHint(false, cur);
+      if (!narrow) return fail('stuck: no hint narrows the grid or unlocks a cell');
+      commit(narrow.u, narrow.c);
+      p = pickHint(true, deduce(base, reveal)?.size ?? cur);
     }
-    if (progressed) continue;
-    // stall, relational pass: a clue that pins a cell (relations first, a direct pin last)
-    const pick = bestOwned(capacity(), { needPin: true, allowAt: false }) ?? lastResortSet()
-      ?? bestOwned(capacity(), { needPin: true, allowAt: true });
-    if (!pick) return fail('stuck: no hint unlocks a cell');
-    commit(pick.u, pick.c);
+    if (!p) return fail('stuck: no hint unlocks a cell');
+    commit(p.u, p.c);
   }
 
   // what the player knows: the hints and the revealed start cell (a given, not a deduction)
-  const startFact = { type: 'un', t: startTeam, allow: new Uint8Array(N).map((_, c) => (c === startCell ? 1 : 0)) };
-  const allHints = [...hints.values()].flat();
+  const startFact = { type: 'un', t: startTeam, allow: Uint8Array.from({ length: N }, (_, c) => (c === startCell ? 1 : 0)) };
+  const allHints = commits.map(({ c }) => c);
   const cons = [startFact, ...allHints.flatMap((c) => c.cons)];
   const fin = enumerate(buildProblem(rows, cols, cons), { limit: 2, budget: 2e6, keep: true });
   if (fin.count !== 1) return fail('solution not unique');
@@ -249,14 +259,18 @@ function attempt({ id, pool, players, rows, cols, rng }) {
   const chain = {
     rows, cols,
     start: { team: startTeam, cell: startCell },
-    hints: new Map([...hints].map(([u, list]) => [u, list.flatMap((c) => c.cons)])),
+    hints: new Map([...hints].map(([u, list]) => [u, list.map((c) => ({ cons: c.cons, refs: c.refs }))])),
   };
   if (!replayChain(chain)) return fail('chain replay failed');
+  const maxOpen = peakOpen(chain);
+  if (maxOpen > MAX_OPEN) return fail(`${maxOpen} hints open at once`);
 
   const cells = new Array(N);
   for (let c = 0; c < N; c++) cells[c] = pool[teamAt[c]].id;
   const clues = {};
-  for (const [u, list] of hints) clues[pool[u].id] = list.map((c) => ({ ...c.text, cells: c.refs.slice(), marks: marksOf(c) }));
+  for (const [u, list] of hints) {
+    clues[pool[u].id] = list.map((c) => ({ ...c.text, cells: c.refs.slice(), marks: c.marks.slice() }));
+  }
   // the names the player sees on tiles and in clues (the same nicks the clue texts were written with)
   const nicks = Object.fromEntries(pool.map((e) => [e.id, e.nick]));
   const puzzle = { id, rows, cols, start: startCell, cells, nicks, clues };
@@ -264,19 +278,22 @@ function attempt({ id, pool, players, rows, cols, rng }) {
   for (const c of allHints) kinds[c.kind] = (kinds[c.kind] ?? 0) + 1;
   const theme = allHints.filter((c) => THEME.has(c.kind)).length;
   const initial = allHints.filter(isInitial).length;
+  // the hints in the order they were committed, with what the player knows when they show (for the tests)
+  const timeline = commits.map(({ team, c }) => ({
+    team, kind: c.kind, cons: c.cons, refs: c.refs.slice(), known: snaps[wave.get(team)],
+  }));
   return {
-    puzzle, cons, chain,
-    stats: { clues: allHints.length, teams: hints.size, theme, initial, kinds, startHints: count(startTeam) },
-    trace: { start: startTeam, startCell, reveals: [...reveal.keys()] },
+    puzzle, cons, chain, timeline,
+    stats: { clues: allHints.length, teams: hints.size, theme, initial, kinds, startHints: count(startTeam), maxOpen },
   };
 }
 
 /**
  * Generates one puzzle. pool: entities (see clues.js) with rows*cols entries; players: Player records (optional).
- * Returns { puzzle, cons, chain, stats } or null after `attempts` failed layouts. `cons` is what the player knows
- * (hints + start cell); `chain` replays the deduction path.
+ * Returns { puzzle, cons, chain, timeline, stats } or null after `attempts` failed layouts. `cons` is what the player
+ * knows (hints + start cell); `chain` replays the deduction path.
  */
-export function generatePuzzle({ id, pool, players = [], rows, cols, rng, attempts = 12 }) {
+export function generatePuzzle({ id, pool, players = [], rows, cols, rng, attempts = 40 }) {
   if (pool.length !== rows * cols) throw new Error(`${id}: pool has ${pool.length} teams, grid is ${rows}x${cols}`);
   for (let a = 0; a < attempts; a++) {
     const res = attempt({ id, pool, players, rows, cols, rng });

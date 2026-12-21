@@ -8,8 +8,10 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
 const G = pathToFileURL(join(ROOT, 'src/games/logic-grid')).href + '/';
 const { buildProblem, enumerate, countSolutions, deduce } = await import(G + 'solver.js');
-const { generatePuzzle, replayChain } = await import(G + 'generate.js');
-const { entityFromTeam, entityFromEdition, assignNicks, text, displayName } = await import(G + 'clues.js');
+const { generatePuzzle, replayChain, peakOpen, MAX_OPEN, MAX_HINTS } = await import(G + 'generate.js');
+const {
+  entityFromTeam, entityFromEdition, assignNicks, text, displayName, colourFamily, buildSets, makeCandidates,
+} = await import(G + 'clues.js');
 const logic = await import(G + 'logic.js');
 const { mulberry32, hashString, shuffle, pick } = await import(pathToFileURL(join(ROOT, 'src/engine/seed.js')).href);
 
@@ -76,16 +78,25 @@ test('deduce: a revealed cell and an allow-list pin the other team; a clash is a
 
 /* ---------- clue texts ---------- */
 
+const EAST = { en: 'from the East', fr: "de l'Est", de: 'aus dem Osten' };
+const WEST = { en: 'from the West', fr: "de l'Ouest", de: 'aus dem Westen' };
+const TEXAS = { en: 'based in Texas', fr: 'basées au Texas', de: 'mit Sitz in Texas' };
+const NEAR_CELTICS = { en: 'below the Celtics', fr: 'sous les Celtics', de: 'unter Celtics' };
+const NEAR_LAKERS = { en: 'below the Lakers', fr: 'sous Lakers', de: 'unter Lakers' };
+const OLDEST = { en: 'The oldest team of the grid', fr: "L'équipe la plus ancienne de la grille", de: 'Das älteste Team im Gitter' };
+const ROW = { en: 'row', fr: 'rangée', de: 'Reihe' };
+
 test('clue texts: templates exist in en, fr and de and have no leftovers', () => {
   const samples = [
-    text('at', 'Lakers', 'B3'), text('notAt', 'Heat', 'E2'), text('lineOf', 'Bulls', { line: 'row', i: 3 }),
-    text('corner', 'Magic'), text('touch', 'Knicks', 'Bulls', { en: 'vertically', fr: 'verticalement', de: 'vertikal' }),
-    text('touch', 'Knicks', 'Bulls', null), text('above', 'Jazz', 'Kings'), text('sameLine', 'Nets', 'Heat', { en: 'row', fr: 'rangée', de: 'Reihe' }),
-    text('alpha', 'C'), text('setIn', { en: 'from the East', fr: "de l'Est", de: 'aus dem Osten' }, { line: 'col', i: 1 }),
-    text('setNo', { en: 'from the East', fr: "de l'Est", de: 'aus dem Osten' }, { line: 'row', i: 0 }),
+    text('lineOf', 'Bulls', { line: 'row', i: 3 }), text('corner', 'Magic'), text('above', 'Jazz', 'Kings'),
+    text('sameLine', 'Nets', 'Heat', ROW),
+    text('setIn', EAST, { line: 'col', i: 1 }), text('setNo', EAST, { line: 'row', i: 0 }),
     text('setSame', { en: 'from Spain', fr: "d'Espagne", de: 'aus Spanien' }, { en: 'column', fr: 'colonne', de: 'Spalte' }),
     text('pIn', "Shaquille O'Neal", { line: 'col', i: 2 }), text('pNo', 'Kobe Bryant', { line: 'row', i: 4 }),
-    text('pSame', 'Zlatan', { en: 'row', fr: 'rangée', de: 'Reihe' }),
+    text('pSame', 'Zlatan', ROW),
+    text('cellAttr', 'B3', TEXAS), text('cellPlayer', "Shaquille O'Neal", 'B3'),
+    text('nearAttr', NEAR_CELTICS, WEST), text('nearPlayer', 'Kobe Bryant', NEAR_LAKERS),
+    text('lineOf', OLDEST, { line: 'col', i: 1 }), text('corner', OLDEST),
   ];
   for (const c of samples) {
     for (const lang of ['en', 'fr', 'de']) {
@@ -94,8 +105,124 @@ test('clue texts: templates exist in en, fr and de and have no leftovers', () =>
       assert.doesNotMatch(c[lang], /undefined|null|\{|\}|\[object/, c[lang]);
     }
   }
-  assert.equal(samples[1].fr, "Heat n'est pas en E2");
-  assert.equal(samples[9].de, 'Alle Teams aus dem Osten stehen in Spalte 2');
+  assert.equal(samples[0].en, 'Bulls is in row D');
+  assert.equal(samples[5].fr, "Aucune équipe de l'Est n'est dans la rangée A", 'set clue (fr)');
+  assert.equal(samples[10].en, 'The team in B3 is one of the teams based in Texas');
+  assert.equal(samples[10].fr, "L'équipe en B3 fait partie des équipes basées au Texas");
+  assert.equal(samples[11].en, "Shaquille O'Neal played for the team in B3");
+  assert.equal(samples[12].de, 'Das Team unter Celtics gehört zu den Teams aus dem Westen');
+  assert.equal(samples[13].en, 'Kobe Bryant played for the team below the Lakers');
+  assert.equal(samples[13].fr, "Kobe Bryant a joué pour l'équipe sous Lakers");
+  assert.equal(samples[14].en, 'The oldest team of the grid is in column 2');
+  assert.equal(samples[14].de, 'Das älteste Team im Gitter steht in Spalte 2');
+  assert.equal(samples[15].en, 'The oldest team of the grid is in a corner');
+});
+
+test('clue texts: no touching or direct-pin wording is left', () => {
+  const all = [text('above', 'Jazz', 'Kings'), text('cellAttr', 'B3', TEXAS), text('nearAttr', NEAR_CELTICS, WEST)];
+  for (const c of all) for (const lang of ['en', 'fr', 'de']) assert.doesNotMatch(c[lang], /touch|grenzt|touche/);
+});
+
+test('lineOf clues: cells = exactly the named team\'s cell; marks = the line it names', () => {
+  const teams = fixtureTeams('nba');
+  const rng = mulberry32(hashString('lineof'));
+  const pool = assignNicks(shuffle(rng, teams).slice(0, 12).map((t) => entityFromTeam(t)));
+  const cellOf = Array.from({ length: 12 }, (_, i) => i);
+  const cands = makeCandidates({ rows: 3, cols: 4, ents: pool, sets: buildSets(pool, [], 3, 4), cellOf });
+  const lines = cands.filter((c) => c.kind === 'lineOf');
+  assert.ok(lines.length > 0);
+  for (const c of lines) {
+    const named = c.cons[0].t;
+    assert.deepEqual(c.refs, [cellOf[named]], 'only the named team is referred to');
+    assert.ok(c.marks.includes(cellOf[named]), 'the highlighted line holds the team');
+    assert.ok(c.marks.length === 3 || c.marks.length === 4, 'a whole row (4 cells) or column (3 cells)');
+  }
+});
+
+test('article: NBA nicks take "The/the" and "are" for plural nicks; the player flag marks player sets only', () => {
+  const teams = fixtureTeams('nba');
+  const rng = mulberry32(hashString('article'));
+  const pool = assignNicks(shuffle(rng, teams).slice(0, 12).map((t) => entityFromTeam(t, { article: true })));
+  const cellOf = shuffle(rng, Array.from({ length: 12 }, (_, i) => i));
+  const players = fixturePlayers('nba');
+  const cands = makeCandidates({ rows: 3, cols: 4, ents: pool, sets: buildSets(pool, players, 3, 4), cellOf });
+  const lo = cands.filter((c) => c.kind === 'lineOf');
+  assert.ok(lo.length > 0);
+  for (const c of lo) {
+    const named = pool[c.cons[0].t].nick;
+    const verb = /s$/.test(named) ? 'are' : 'is';
+    assert.ok(c.text.en.startsWith(`The ${named} ${verb} in `), c.text.en);
+    assert.ok(c.text.fr.includes(named) && c.text.de.includes(named));
+  }
+  const sameLine = cands.find((c) => c.kind === 'sameLine');
+  if (sameLine) assert.match(sameLine.text.en, /^The .* and the .* are in the same /, sameLine.text.en);
+  const bare = makeCandidates({ rows: 3, cols: 4, ents: pool.map((e) => ({ ...e, article: false })), sets: buildSets(pool, players, 3, 4), cellOf });
+  for (const c of bare.filter((x) => x.kind === 'lineOf')) assert.doesNotMatch(c.text.en, /^The /);
+  for (const c of cands) assert.equal(c.player, (c.set ?? '').startsWith('player:'), c.key);
+});
+
+test('candidates: cell and neighbour clues refer to the cell they name; superlatives are unique', () => {
+  const teams = fixtureTeams('nba');
+  const rng = mulberry32(hashString('cells'));
+  const pool = assignNicks(shuffle(rng, teams).slice(0, 12).map((t) => entityFromTeam(t)));
+  const sets = buildSets(pool, [], 3, 4);
+  const cellOf = shuffle(rng, Array.from({ length: 12 }, (_, i) => i));
+  const cands = makeCandidates({ rows: 3, cols: 4, ents: pool, sets, cellOf });
+  const teamAt = new Array(12);
+  cellOf.forEach((c, t) => { teamAt[c] = t; });
+  const cell = cands.filter((c) => c.kind === 'cellAttr');
+  assert.ok(cell.length > 0);
+  for (const c of cell) {
+    assert.equal(c.refs.length, 1);
+    assert.deepEqual(c.marks, c.refs);
+    const set = sets.find((s) => s.key === c.set);
+    assert.ok(set.members.includes(teamAt[c.refs[0]]), 'the team in that cell is in the set');
+  }
+  const near = cands.filter((c) => c.kind === 'nearAttr');
+  for (const c of near) {
+    const x = cellOf[c.subj];
+    const n = c.refs[0];
+    const adjacent = Math.abs(Math.floor(n / 4) - Math.floor(x / 4)) + Math.abs((n % 4) - (x % 4));
+    assert.equal(adjacent, 1, 'the named cell touches the subject');
+  }
+  for (const c of cands.filter((x) => x.kind === 'super')) {
+    assert.equal(c.subj, -1);
+    assert.equal(c.refs.length, 1);
+  }
+});
+
+test('entities: colour family from the kit colour; titles and relocation', () => {
+  assert.equal(colourFamily('#1D1160'), 'purple');
+  assert.equal(colourFamily('#0C2340'), 'blue');
+  assert.equal(colourFamily('#98002E'), 'red');
+  assert.equal(colourFamily('#860038'), 'red');
+  assert.equal(colourFamily('#C4CED4'), 'silver');
+  assert.equal(colourFamily('#000000'), 'black');
+  assert.equal(colourFamily('#FF8C00'), 'orange');
+  assert.equal(colourFamily('#FFD700'), 'yellow');
+  assert.equal(colourFamily('#00A651'), 'green');
+  assert.equal(colourFamily(undefined), null);
+  const moved = entityFromTeam({ id: 'x', name: 'X', colours: ['#1D1160'], lat: 1, lng: 2, history: [{ name: 'Y' }] }, { titles: 3 });
+  assert.equal(moved.colour, 'purple');
+  assert.equal(moved.titles, 3);
+  assert.equal(moved.relocated, true);
+  assert.equal(moved.lat, 1);
+  const still = entityFromTeam({ id: 'y', name: 'Y', history: [] });
+  assert.equal(still.relocated, false);
+  assert.equal(still.titles, null);
+  assert.equal(entityFromEdition({ id: '1900-summer', year: 1900, season: 'summer', city: 'Paris', country: 'fr' }).colour, null);
+});
+
+test('sets: 2 ≤ size < N, and only sets that fit a line are flagged line', () => {
+  const teams = fixtureTeams('nba');
+  const pool = assignNicks(shuffle(mulberry32(hashString('sets')), teams).slice(0, 12).map((t) => entityFromTeam(t)));
+  const sets = buildSets(pool, fixturePlayers('nba'), 3, 4);
+  assert.ok(sets.length > 0);
+  for (const s of sets) {
+    assert.ok(s.members.length >= 2 && s.members.length < 12, s.key);
+    assert.equal(s.line, s.complete && s.members.length <= 4, s.key);
+  }
+  assert.ok(sets.some((s) => !s.line), 'some sets are too big for a line but still usable for cell clues');
 });
 
 /* ---------- generator ---------- */
@@ -127,15 +254,41 @@ test('generator: NBA fixture puzzles have one solution (the layout) and a deduct
   }
 });
 
-test('generator: few hints per grid (relational clues only); direct pins are rare', () => {
-  let total = 0, pins = 0;
+test('generator: few hints per grid, and no direct pin in any text', () => {
+  let total = 0;
   for (const key of ['a', 'b', 'c', 'd']) {
     const res = gen('nba', `nba:${key}`, 3, 4);
     total += res.stats.clues;
-    pins += res.stats.kinds.at ?? 0;
+    for (const list of Object.values(res.puzzle.clues)) {
+      for (const c of list) assert.doesNotMatch(c.en, /is in [A-Z]\d\b|touching/, c.en);
+    }
   }
-  assert.ok(total / 4 <= 20, `hints per grid ${total / 4}`);
-  assert.ok(pins / total <= 0.1, `direct pins ${pins}/${total}`);
+  assert.ok(total / 4 <= 24, `hints per grid ${total / 4}`);
+});
+
+test('generator: every hint pins nothing alone with what the player knows when it shows', () => {
+  for (const key of ['a', 'b']) {
+    const res = gen('nba', `alone:${key}`, 3, 4);
+    assert.ok(res, `no puzzle for ${key}`);
+    assert.ok(res.timeline.length > 0);
+    for (const h of res.timeline) {
+      const r = deduce(buildProblem(3, 4, h.cons), h.known);
+      assert.ok(r, `${h.kind}: contradicts what the player knows`);
+      assert.equal(r.pins.size, 0, `${h.kind} pins a cell alone`);
+      assert.ok(h.refs.length >= 1, 'a hint refers to at least one cell');
+    }
+  }
+});
+
+test('generator: at most MAX_OPEN hints open at once, replayed along the chain; at most MAX_HINTS per team', () => {
+  for (const key of ['a', 'b', 'c']) {
+    const res = gen('nba', `open:${key}`, 3, 4);
+    assert.ok(res.stats.maxOpen <= MAX_OPEN, `maxOpen ${res.stats.maxOpen}`);
+    assert.ok(peakOpen(res.chain) <= MAX_OPEN, `peak open ${peakOpen(res.chain)}`);
+    for (const list of Object.values(res.puzzle.clues)) assert.ok(list.length <= MAX_HINTS);
+    const { start } = res.chain;
+    assert.ok(res.puzzle.clues[res.puzzle.cells[start.cell]].length >= 2, 'the start team carries 2 or 3 hints');
+  }
 });
 
 test('generator: football fixture (3x4 of 15 clubs) gives a chain too', () => {
@@ -260,7 +413,8 @@ function validatePuzzles(puzzles, knownIds, label) {
     assert.ok(Number.isInteger(p.start) && p.start >= 0 && p.start < N, `${p.id}: start cell`);
     const keys = Object.keys(p.clues);
     assert.ok(keys.length <= N, `${p.id}: too many clued teams`);
-    assert.ok(p.clues[p.cells[p.start]]?.length >= 2, `${p.id}: the start team carries 2 or 3 hints`);
+    const startHints = p.clues[p.cells[p.start]]?.length ?? 0;
+    assert.ok(startHints >= 2 && startHints <= 3, `${p.id}: the start team carries 2 or 3 hints (${startHints})`);
     for (const id of keys) {
       assert.ok(p.cells.includes(id), `${p.id}: clue on ${id} which is not in the grid`);
       const list = p.clues[id];
@@ -271,7 +425,9 @@ function validatePuzzles(puzzles, knownIds, label) {
         assert.ok(c.cells.every((i) => Number.isInteger(i) && i >= 0 && i < N), `${p.id}: ${id} refers outside the grid`);
         assert.ok(Array.isArray(c.marks) && c.marks.every((i) => Number.isInteger(i) && i >= 0 && i < N), `${p.id}: ${id} marks`);
         // a relation between two teams names no cell: highlighting one would give the hidden team's place away
-        if (/ is (touching|above) /.test(c.en)) assert.deepEqual(c.marks, [], `${p.id}: "${c.en}" highlights a cell`);
+        if (/ is above /.test(c.en)) assert.deepEqual(c.marks, [], `${p.id}: "${c.en}" highlights a cell`);
+        // no direct pin ("X is in B3"): a hint must not give a cell away by itself
+        assert.doesNotMatch(c.en, /is in [A-Z]\d\b|touching/, `${p.id}: "${c.en}" pins a cell`);
       }
     }
   }
@@ -307,6 +463,33 @@ for (const sport of ['nba', 'football', 'olympics', 'lol']) {
     validatePuzzles(puzzles, ids, sport);
   });
 }
+
+test('roster: teams are grouped by conference then division (NBA), league (football), continent then country (Olympics)', async () => {
+  const { rosterGroups } = await import(G + 'roster.js');
+  const nba = rosterGroups([
+    { id: 'a', nick: 'Lakers', group: 'west', division: 'pacific' },
+    { id: 'b', nick: 'Celtics', group: 'east', division: 'atlantic' },
+    { id: 'c', nick: 'Heat', group: 'east', division: 'southeast' },
+    { id: 'd', nick: 'Knicks', group: 'east', division: 'atlantic' },
+  ]);
+  assert.deepEqual(nba.map((g) => g.label.en), ['Eastern Conference', 'Western Conference']);
+  assert.deepEqual(nba[0].subs.map((s) => [s.label.en, s.items.map((r) => r.nick)]), [['Atlantic', ['Celtics', 'Knicks']], ['Southeast', ['Heat']]]);
+  assert.equal(nba[0].label.fr, 'Conférence Est');
+  const foot = rosterGroups([{ id: 'x', nick: 'Arsenal', league: 'eng' }, { id: 'y', nick: 'Lyon', league: 'fra' }]);
+  assert.deepEqual(foot.map((g) => [g.label.en, g.subs[0].label]), [['Premier League (England)', null], ['Ligue 1 (France)', null]]);
+  const oly = rosterGroups([{ id: 'p', nick: 'Paris 2024', country: 'fr', season: 'summer' }, { id: 't', nick: 'Tokyo 2020', country: 'jp', season: 'summer' }]);
+  assert.deepEqual(oly.map((g) => [g.label.en, g.subs[0].label.en]), [['Europe', 'France'], ['Asia', 'Japan']]);
+});
+
+test('real data: every NBA grid is 6 x 5 and holds all 30 active teams', (t) => {
+  const file = join(ROOT, 'puzzles/logic-grid/nba.json');
+  if (!existsSync(file) || !existsSync(join(ROOT, 'data/nba/teams.json'))) return t.skip('no real NBA data');
+  const active = readJSON('data/nba/teams.json').filter((tm) => tm.active !== false).map((tm) => tm.id).sort();
+  for (const p of readJSON('puzzles/logic-grid/nba.json')) {
+    assert.deepEqual([p.rows, p.cols], [6, 5], `${p.id}: shape`);
+    assert.deepEqual(p.cells.slice().sort(), active, `${p.id}: not every NBA team`);
+  }
+});
 
 test('pick: the weekly puzzle index is stable for a given week key', () => {
   const puzzles = readJSON('puzzles/logic-grid/fixtures/nba.json');

@@ -23,6 +23,9 @@ addStrings({
     'logic-grid.board': 'Grid', 'logic-grid.found': '{n} of {total} found', 'logic-grid.mistakes': 'Mistakes: {n}',
     'logic-grid.reveal': 'Reveal (+1 min)', 'logic-grid.giveUp': 'Give up',
     'logic-grid.hintsTitle': 'Hints ({n})', 'logic-grid.hintsEmpty': 'Hints appear as you find teams.',
+    'logic-grid.usedHints': 'Used hints ({n})',
+    'logic-grid.teams': 'Teams', 'logic-grid.teamsTitle': 'The teams of this grid', 'logic-grid.teamsClose': 'Close',
+    'logic-grid.teamsHelp': 'Grouped as the hints use them: conference and division, league, or region. Found teams show their cell.', 'logic-grid.teamFound': 'found in {cell}',
     'logic-grid.done': 'Used', 'logic-grid.doneTitle': 'Every cell it mentions is found.',
     'logic-grid.hintFrom': 'Hint from {cell}: {text}',
     'logic-grid.pickerTitle': 'Which team is in {cell}?', 'logic-grid.pickerHelp': 'Search or tap a team. A wrong guess counts as a mistake.',
@@ -41,6 +44,9 @@ addStrings({
     'logic-grid.board': 'Grille', 'logic-grid.found': '{n} sur {total} trouvées', 'logic-grid.mistakes': 'Erreurs : {n}',
     'logic-grid.reveal': 'Révéler (+1 min)', 'logic-grid.giveUp': 'Abandonner',
     'logic-grid.hintsTitle': 'Indices ({n})', 'logic-grid.hintsEmpty': 'Les indices apparaissent au fil des équipes trouvées.',
+    'logic-grid.usedHints': 'Indices utilisés ({n})',
+    'logic-grid.teams': 'Équipes', 'logic-grid.teamsTitle': 'Les équipes de cette grille', 'logic-grid.teamsClose': 'Fermer',
+    'logic-grid.teamsHelp': 'Classées comme dans les indices : conférence et division, ligue ou région. Les équipes trouvées indiquent leur case.', 'logic-grid.teamFound': 'trouvée en {cell}',
     'logic-grid.done': 'Utilisé', 'logic-grid.doneTitle': 'Toutes les cases mentionnées sont trouvées.',
     'logic-grid.hintFrom': 'Indice de {cell} : {text}',
     'logic-grid.pickerTitle': 'Quelle équipe est en {cell} ?', 'logic-grid.pickerHelp': 'Cherchez ou touchez une équipe. Une erreur compte comme faute.',
@@ -59,6 +65,9 @@ addStrings({
     'logic-grid.board': 'Gitter', 'logic-grid.found': '{n} von {total} gefunden', 'logic-grid.mistakes': 'Fehler: {n}',
     'logic-grid.reveal': 'Aufdecken (+1 Min.)', 'logic-grid.giveUp': 'Aufgeben',
     'logic-grid.hintsTitle': 'Tipps ({n})', 'logic-grid.hintsEmpty': 'Tipps erscheinen, sobald du Teams findest.',
+    'logic-grid.usedHints': 'Benutzte Tipps ({n})',
+    'logic-grid.teams': 'Teams', 'logic-grid.teamsTitle': 'Die Teams dieses Gitters', 'logic-grid.teamsClose': 'Schließen',
+    'logic-grid.teamsHelp': 'Gruppiert wie in den Tipps: Conference und Division, Liga oder Region. Gefundene Teams zeigen ihr Feld.', 'logic-grid.teamFound': 'gefunden auf {cell}',
     'logic-grid.done': 'Erledigt', 'logic-grid.doneTitle': 'Alle genannten Felder sind gefunden.',
     'logic-grid.hintFrom': 'Tipp von {cell}: {text}',
     'logic-grid.pickerTitle': 'Welches Team steht auf {cell}?', 'logic-grid.pickerHelp': 'Suche oder tippe ein Team an. Ein falscher Tipp zählt als Fehler.',
@@ -87,12 +96,18 @@ function infoOf(data, nicks) {
   return (id) => {
     const team = data.teamById.get(id);
     if (team) {
-      return withNames({ name: team.name, nick: nicks?.[id] ?? team.aliases?.[0] ?? team.name, short: team.short, colours: team.colours, aliases: team.aliases ?? [] });
+      return withNames({
+        name: team.name, nick: nicks?.[id] ?? team.aliases?.[0] ?? team.name, short: team.short, colours: team.colours, aliases: team.aliases ?? [],
+        city: team.city ?? null, country: team.country ?? null, group: team.group ?? null, division: team.division ?? null, league: team.league ?? null,
+      });
     }
     const ed = data.extra.editions?.get(id);
     if (ed) {
       const name = `${ed.city} ${ed.year}`;
-      return withNames({ name, nick: nicks?.[id] ?? name, short: ed.city.slice(0, 3).toUpperCase(), colours: null, aliases: [] });
+      return withNames({
+        name, nick: nicks?.[id] ?? name, short: ed.city.slice(0, 3).toUpperCase(), colours: null, aliases: [],
+        city: ed.city, country: ed.country ?? null, season: ed.season ?? null,
+      });
     }
     return withNames({ name: id, nick: nicks?.[id] ?? id, short: '?', colours: null, aliases: [] });
   };
