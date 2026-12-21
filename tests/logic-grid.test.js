@@ -127,15 +127,14 @@ test('generator: NBA fixture puzzles have one solution (the layout) and a deduct
   }
 });
 
-test('generator: theme (set) clues are the majority of hints; direct pins are rare', () => {
-  let theme = 0, total = 0, pins = 0;
+test('generator: few hints per grid (relational clues only); direct pins are rare', () => {
+  let total = 0, pins = 0;
   for (const key of ['a', 'b', 'c', 'd']) {
     const res = gen('nba', `nba:${key}`, 3, 4);
-    theme += res.stats.theme;
     total += res.stats.clues;
     pins += res.stats.kinds.at ?? 0;
   }
-  assert.ok(theme / total >= 0.5, `theme share ${theme}/${total}`);
+  assert.ok(total / 4 <= 20, `hints per grid ${total / 4}`);
   assert.ok(pins / total <= 0.1, `direct pins ${pins}/${total}`);
 });
 

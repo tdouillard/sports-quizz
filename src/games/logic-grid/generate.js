@@ -18,9 +18,10 @@ import { buildSets, makeCandidates, nickRanks } from './clues.js';
 
 const range = (n) => Array.from({ length: n }, (_, i) => i);
 
-const MAX_HINTS = 3; // per team
+const MAX_HINTS = 3; // per team: hints gather on a few tiles, the others show no hint button
+const START_HINTS = 2; // the start tile gets 2 hints before its first pin; the last slot stays free for that pin
 const THEME = new Set(['setIn', 'setNo', 'setSame']); // set clues: attributes (conference, division, city, tags…)
-const THEME_MAX = 6;
+const THEME_MAX = 0; // set clues added per stall before a pin is tried: 0 = only clues that pin a cell (fewer hints per grid)
 const PLANTED = 4; // attribute sets made true in the layout (sets only give clues when their members line up) // theme clues added per stall before a pin is tried
 const SAMPLE = 30; // relational candidates evaluated per team and step
 const COST = { at: 3, notAt: 1.5 }; // multipliers on the score (lower wins); other kinds cost 1
@@ -83,6 +84,8 @@ function refsOf(c, cellOf) {
   const cellsWhere = (mask, v) => range(mask.length).filter((x) => mask[x] === v);
   if (c.kind === 'setIn') return cellsWhere(c.cons[0].allow, 1);
   if (c.kind === 'setNo') return cellsWhere(c.cons[0].allow, 0);
+  // "X is in row B" points at the whole row (the mask of the named team's line), not only at X's cell
+  if (c.kind === 'lineOf') return cellsWhere(c.cons[0].allow, 1);
   return [...new Set(c.cons.flatMap((k) => (k.type === 'un' ? [cellOf[k.t]] : [cellOf[k.a], cellOf[k.b]])))].sort((a, b) => a - b);
 }
 
@@ -132,8 +135,9 @@ function attempt({ id, pool, players, rows, cols, rng }) {
   };
   // a hint is useful only while it still mentions a cell that is not revealed yet
   const useful = (c) => !used.has(c) && c.refs.some((x) => !revealedCells.has(x));
-  // the revealed team with the fewest hints (ties: first revealed) carries a set clue
-  const subjectFor = () => capacity().sort((a, b) => count(a) - count(b))[0];
+  // the revealed team that already carries the most hints (ties: first revealed) takes the next set clue: hints gather
+  // on a few teams, so most cells show no hint button at all (the player has to work the rest out)
+  const subjectFor = () => capacity().sort((a, b) => count(b) - count(a))[0];
   const score = (r, c) => r.size * (COST[c.kind] ?? 1) * (isInitial(c) ? INITIAL_COST : 1);
   /* Last resort before a direct pin: a name-initial set that pins a cell, carried by the team with the fewest hints. */
   const lastResortSet = () => {
@@ -160,6 +164,7 @@ function attempt({ id, pool, players, rows, cols, rng }) {
   const bestOwned = (teams, { needPin, allowAt }) => {
     let best = null, bestS = Infinity;
     for (const u of teams) {
+      if (count(u) >= MAX_HINTS) continue; // a full team takes no more hints (start pin included)
       const all = (owned.get(u) ?? []).filter((c) => useful(c) && (allowAt || c.kind !== 'at'));
       const rel = shuffle(rng, all.filter((c) => c.kind !== 'at')).slice(0, SAMPLE);
       for (const c of [...rel, ...all.filter((x) => x.kind === 'at')]) {
@@ -185,7 +190,7 @@ function attempt({ id, pool, players, rows, cols, rng }) {
   };
   const pinsNow = () => deduce(base, reveal).pins.size > 0;
   while (count(startTeam) < 2) if (!addStartHint()) break;
-  while (count(startTeam) < MAX_HINTS - 1 && !pinsNow()) if (!addStartHint()) break;
+  while (count(startTeam) < START_HINTS && !pinsNow()) if (!addStartHint()) break;
   if (count(startTeam) < 2) return fail('start team has too few usable hints');
   if (!pinsNow()) {
     const pin = bestOwned([startTeam], { needPin: true, allowAt: false }) ?? lastResortSet()
