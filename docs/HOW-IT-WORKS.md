@@ -214,21 +214,7 @@ Everything is on the device. No account, no server. All keys start with `dg.`.
 
 `dateKey` is `YYYY-MM-DD` for daily games. Practice mode never writes stats or daily progress.
 
-## 7. Continuous integration and deployment
-
-```mermaid
-flowchart LR
-  PR[push / PR to dev] --> CI[".github/workflows/ci.yml"]
-  CI --> T["npm run test:ci (node --test, coverage, junit.xml)"]
-  CI --> V["npm run check:data"]
-  T --> B[README badges: tests, coverage]
-  DEV[dev branch] --> GHP[GitHub Pages: static files]
-```
-
-Local checks before a commit: `npm test` (must pass), `npm run check:data` after data changes, `npm run puzzles`
-after logic-grid rule changes, `npm run pages` after adding a game to `src/registry.js`.
-
-## 8. Adding or changing a game (short version)
+## 7. Adding or changing a game (short version)
 
 1. Add an entry to `src/registry.js` (`id`, `cadence`, `sports`, names, descriptions).
 2. Write `src/games/<id>/logic.js` (pure, tested) and `main.js` (calls `bootGame`).

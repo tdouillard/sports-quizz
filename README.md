@@ -107,7 +107,7 @@ tests/              node --test unit tests and fixtures
 vendor/             Pebble tokens, fonts, flags
 ```
 
-Docs: [PLAN.md](PLAN.md) (game ideas and decisions), [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) (how it all fits: data, puzzles, storage),
+Docs: [PLAN.md](PLAN.md) (game ideas and decisions), [docs/HOW-IT-WORKS.md](docs/ARCHITECTURE.md) (how it all fits: data, puzzles, storage),
 [docs/DATA.md](docs/DATA.md) (data format),
 [docs/GAME-API.md](docs/GAME-API.md) (how a game plugs into the shell).
 
