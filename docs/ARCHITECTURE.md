@@ -103,6 +103,62 @@ Every game draws its daily puzzle from a seed, so no server picks it:
   validated puzzles per sport to `puzzles/logic-grid/<sport>.json`; the page picks one with the seed (daily) or at
   random (practice). Each puzzle is checked for a single solution and a deduction chain (see `generate.js`).
 
+## 4b. Questions, hints and results: the flow
+
+```mermaid
+flowchart TD
+  subgraph Stored["Stored (committed JSON, read-only)"]
+    DATA[(data/&lt;sport&gt;/players, teams, lists, editions)]
+    LGP[(puzzles/logic-grid/&lt;sport&gt;.json)]
+  end
+  subgraph Seed["Seed (same for everyone on a day)"]
+    KEY["dateKey = today (UTC)  or random for practice"]
+    RNG["rngFor(game, sport, mode, seed) → mulberry32"]
+    KEY --> RNG
+  end
+  subgraph Gen["Question generation (play time, pure logic.js)"]
+    Q1["Mystery: answer player, attributes"]
+    Q2["Cross grid: criteria rows × cols, 3×3 cells"]
+    Q3["Career map: eligible career → stops"]
+    Q4["Higher/lower: metric + chain of players"]
+    Q5["League pick: 10 rounds × 4 options"]
+    Q6["Logic grid: pick one build-time grid"]
+  end
+  subgraph Hints["Hints (revealed by play)"]
+    H1["Mystery: one unmatched attribute per hint (max 3)"]
+    H2["Career map: 1 per wrong guess (years, clubs, nat., position, initials)"]
+    H3["Logic grid: clues of a revealed team; used once all cells found"]
+  end
+  subgraph Result["Result (saved on the device)"]
+    R1["ctx.finish(result): won, score, numeric, summary, shareText"]
+    R2[("dg.stats.&lt;game&gt;.&lt;sport&gt; (daily only, once per date)")]
+    R3[("dg.progress.&lt;game&gt;.&lt;sport&gt;.&lt;date&gt; (saved per move)")]
+  end
+  DATA --> Q1 & Q2 & Q3 & Q4 & Q5
+  LGP --> Q6
+  RNG --> Q1 & Q2 & Q3 & Q4 & Q5
+  RNG --> Q6
+  Q1 --> H1
+  Q3 --> H2
+  Q6 --> H3
+  H1 & H2 & H3 --> R3
+  Q1 & Q2 & Q3 & Q4 & Q5 & Q6 --> R1
+  R1 --> R2
+```
+
+| Game | Question generated from | Hints | Score (result) |
+|---|---|---|---|
+| Mystery player | seeded answer, famous first; attributes from `attributes.js` | one unmatched attribute per hint, max 3 | guesses used (lower is better) |
+| Cross grid | criteria from data (`criteria.js`); level ladder; distinct matching | none; row and column are the hint | cells filled out of 9 |
+| Career map | player with an eligible career (`logic.js`), stops from club history or host cities | one per wrong guess, in fixed order, 6 guesses | guesses used, or lost |
+| Higher or lower | metric the data supports; chain of players, no repeats back to back | none; the value is shown on the left card | streak; perfect at 30 |
+| League pick | 10 rounds from `questions.js`, four options each | none; the timer | points (100 to 200 per correct) and correct count, pass at 7 |
+| Logic grid | build-time grid (`puzzles/logic-grid`), one start tile | each team's clues, shown once the team is found | time plus one minute per reveal, mistakes |
+| Connections, fill the list | (not re-read in this document) | | |
+
+Every result passes through `shell.js`: `recordDaily` in `dg.stats` (daily only, once per date), then the result sheet
+with the share text.
+
 ## 5. Data model (the "database")
 
 All files are JSON arrays or objects in `data/<sport>/` (format in [DATA.md](DATA.md)). Sports: `nba`, `football`,
