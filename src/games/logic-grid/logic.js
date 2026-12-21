@@ -93,6 +93,6 @@ export function fmtTime(totalSeconds) {
   return h ? `${h}:${String(m).padStart(2, '0')}:${sec}` : `${m}:${sec}`;
 }
 
-export function shareText({ sportName, weekKey, seconds, mistakes, helps }) {
-  return `Daily Games · Logic grid ${sportName} ${weekKey} ✅ in ${fmtTime(seconds)} · ${mistakes} mistakes · ${helps} help${helps === 1 ? '' : 's'}`;
+export function shareText({ sportName, dateKey, seconds, mistakes, helps }) {
+  return `Daily Games · Logic grid ${sportName} ${dateKey} ✅ in ${fmtTime(seconds)} · ${mistakes} mistakes · ${helps} help${helps === 1 ? '' : 's'}`;
 }

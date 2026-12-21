@@ -51,7 +51,8 @@ Place N teams in a grid. Each tile gives a clue about where others are placed. T
   alphabetical/"above") → keep adding clues until a backtracking solver finds **exactly one** solution → drop
   redundant clues. It runs at build time, not in the browser.
 - **UX**: drag tiles or tap a tile then a cell, pencil marks, "check" button (3 checks max), reveal hints.
-- It is the hardest game, so make it **weekly**, not daily.
+- It is the hardest game. It was first made **weekly**; it is now **daily** like the others (same puzzle for everyone
+  on the day, 64 puzzles per sport, one per day in order of the seeded pick).
 
 ### B. Career path on a map ("Who is it?") (screenshot 3, Zidane: Cannes → Bordeaux → Juventus → Real Madrid)
 Stars on a map with arrows between clubs. You guess the player.

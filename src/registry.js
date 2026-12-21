@@ -7,7 +7,8 @@ export const SPORTS = [
   { id: 'lol', icon: 'gamepad', name: { en: 'LoL Esports', fr: 'LoL Esport', de: 'LoL E-Sport' } },
 ];
 
-/* cadence: 'daily' (new puzzle every UTC day) or 'weekly' (logic grid). Every game also has a practice mode.
+/* cadence: 'daily' (new puzzle every UTC day; all games) or 'weekly' (supported by the shell, no game uses it now).
+   Every game also has a practice mode.
    mins: rough time to finish, shown on the home page. Order here is the order of the home page. */
 export const GAMES = [
   {
@@ -46,7 +47,7 @@ export const GAMES = [
     desc: { en: '10 quick rounds: pick the right league, conference, country or region.', fr: '10 manches rapides : la bonne ligue, conférence, pays ou région.', de: '10 schnelle Runden: die richtige Liga, Conference, Land oder Region.' },
   },
   {
-    id: 'logic-grid', icon: 'puzzle', cadence: 'weekly', mins: 15, sports: ['nba', 'football', 'olympics', 'lol'],
+    id: 'logic-grid', icon: 'puzzle', cadence: 'daily', mins: 15, sports: ['nba', 'football', 'olympics', 'lol'],
     name: { en: 'Logic grid', fr: 'Grille logique', de: 'Logikgitter' },
     desc: { en: 'Follow the hints from cell to cell to find every team in the grid.', fr: 'Suivez les indices de case en case pour trouver toutes les équipes de la grille.', de: 'Folge den Hinweisen von Feld zu Feld und finde alle Teams im Gitter.' },
   },

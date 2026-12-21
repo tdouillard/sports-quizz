@@ -1,4 +1,4 @@
-/* Logic grid page: weekly daily puzzle (same for everyone in the week) or random practice puzzle.
+/* Logic grid page: daily puzzle (same for everyone on the day) or random practice puzzle.
    Puzzles are generated at build time (scripts/puzzles/logic-grid.js) into puzzles/logic-grid/<sport>.json.
    One cell is open at the start; guess the others, the hints in the cells and the hint list help. */
 
@@ -108,7 +108,7 @@ bootGame({
       return;
     }
     const daily = ctx.mode === 'daily';
-    // weekly daily puzzle: seeded by the week key so everyone gets the same grid; practice uses the page seed
+    // daily puzzle: seeded by the date key so everyone gets the same grid; practice uses the page seed
     const rng = daily ? mulberry32(hashString(`${ctx.dateKey}:logic-grid:${ctx.sport}`)) : ctx.rng;
     const puzzle = pick(rng, puzzles);
     const info = infoOf(data, puzzle.nicks);
@@ -134,7 +134,7 @@ bootGame({
         higherIsBetter: false,
         title: t(won ? 'logic-grid.solved' : 'logic-grid.revealed'),
         summary,
-        shareText: won ? shareText({ sportName, weekKey: ctx.dateKey, seconds, mistakes: state.mistakes, helps: state.helps }) : undefined,
+        shareText: won ? shareText({ sportName, dateKey: ctx.dateKey, seconds, mistakes: state.mistakes, helps: state.helps }) : undefined,
       };
     };
 

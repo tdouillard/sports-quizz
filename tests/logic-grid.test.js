@@ -227,8 +227,8 @@ test('logic state: give up reveals everything; time and share text', () => {
   assert.equal(s.status, 'gaveup');
   assert.equal(logic.rankedSeconds({ ...s, elapsed: 90000, helps: 1 }), 90 + 60);
   assert.equal(logic.fmtTime(754), '12:34');
-  assert.equal(logic.shareText({ sportName: 'NBA', weekKey: '2026-W51', seconds: 754, mistakes: 2, helps: 1 }),
-    'Daily Games · Logic grid NBA 2026-W51 ✅ in 12:34 · 2 mistakes · 1 help');
+  assert.equal(logic.shareText({ sportName: 'NBA', dateKey: '2026-12-21', seconds: 754, mistakes: 2, helps: 1 }),
+    'Daily Games · Logic grid NBA 2026-12-21 ✅ in 12:34 · 2 mistakes · 1 help');
 });
 
 test('logic state: saved progress is used only in the current format and for the same puzzle', () => {

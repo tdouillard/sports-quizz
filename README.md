@@ -31,7 +31,7 @@ No sign-in: stats and streaks stay in the browser.
   | Cross grid | 3×3 grid: a player who fits both the row and the column (2-player mode in practice) |
   | Fill the list | Timed recall: champions, winners, hosts… |
   | Career map | Stars and arrows of a career on a map |
-  | Logic grid (weekly) | Place every team in the grid; each tile is a clue |
+  | Logic grid | Place every team in the grid; each tile is a clue |
   | Which one? | 10 quick rounds: league, conference, country, region |
   | Higher or lower | Who has more titles, medals, Worlds appearances… |
   | Connections | 16 names, 4 hidden groups |
@@ -107,7 +107,8 @@ tests/              node --test unit tests and fixtures
 vendor/             Pebble tokens, fonts, flags
 ```
 
-Docs: [PLAN.md](PLAN.md) (game ideas and decisions), [docs/DATA.md](docs/DATA.md) (data format),
+Docs: [PLAN.md](PLAN.md) (game ideas and decisions), [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) (how it all fits: data, puzzles, storage),
+[docs/DATA.md](docs/DATA.md) (data format),
 [docs/GAME-API.md](docs/GAME-API.md) (how a game plugs into the shell).
 
 ## Contributing
