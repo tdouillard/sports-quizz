@@ -161,16 +161,15 @@ test('give up ends the game and keeps the input state', () => {
   assert.equal(s.finished, false);
 });
 
-test('scoring: filled cells and rarity (100 − fame) per correct cell', () => {
+test('scoring: counts the filled cells (no rarity)', () => {
   const data = loadFixture('nba');
   const puzzle = makePuzzle(data, SEED('nba'));
   let s = newState(puzzle);
   s = guess(s, puzzle, data, 0, puzzle.solution[0]).state;
   s = guess(s, puzzle, data, 4, puzzle.solution[4]).state;
   const sc = score(s, data);
-  const expected = 100 - data.playerById.get(puzzle.solution[0]).fame + 100 - data.playerById.get(puzzle.solution[4]).fame;
   assert.equal(sc.filled, 2);
-  assert.equal(sc.rarity, expected);
+  assert.equal('rarity' in sc, false);
   assert.equal(sc.won, false);
   assert.deepEqual(sc.correct.map((x) => (x ? 1 : 0)), [1, 0, 0, 0, 1, 0, 0, 0, 0]);
 });
@@ -182,7 +181,7 @@ test('share text: title line then three rows of square marks', () => {
   s = guess(s, puzzle, data, 0, puzzle.solution[0]).state;
   const text = shareText({ sportName: 'NBA', puzzleNo: 3, state: s, data });
   const [title, ...rows] = text.split('\n');
-  assert.equal(title, `Daily Games · Cross grid NBA #3 1/9 · rarity ${score(s, data).rarity}`);
+  assert.equal(title, 'Daily Games · Cross grid NBA #3 1/9');
   assert.deepEqual(rows, ['✅❌❌', '❌❌❌', '❌❌❌']);
 });
 

@@ -196,17 +196,16 @@ export function giveUp(state) {
   return { ...JSON.parse(JSON.stringify(state)), finished: true };
 }
 
-/** { filled, rarity, won, correct[9] }. rarity = Σ over filled cells of (100 − fame): higher = rarer picks. */
-export function score(state, data) {
+/** { filled, won, correct[9] }: how many cells hold a right player. */
+export function score(state) {
   const correct = state.cells.map((c) => !!c.pid);
   const filled = correct.filter(Boolean).length;
-  const rarity = state.cells.reduce((sum, c) => (c.pid ? sum + (100 - (data.playerById.get(c.pid)?.fame ?? 0)) : sum), 0);
-  return { filled, rarity, won: filled === 9, correct };
+  return { filled, won: filled === 9, correct };
 }
 
 /** Share text: title line + 3 lines of ✅ / ❌ squares, one line per row. */
-export function shareText({ sportName, puzzleNo, state, data }) {
-  const s = score(state, data);
+export function shareText({ sportName, puzzleNo, state }) {
+  const s = score(state);
   const lines = [0, 1, 2].map((r) => [0, 1, 2].map((c) => (s.correct[r * 3 + c] ? '✅' : '❌')).join(''));
-  return [`Daily Games · Cross grid ${sportName} #${puzzleNo} ${s.filled}/9 · rarity ${s.rarity}`, ...lines].join('\n');
+  return [`Daily Games · Cross grid ${sportName} #${puzzleNo} ${s.filled}/9`, ...lines].join('\n');
 }

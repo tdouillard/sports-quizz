@@ -63,7 +63,6 @@ function cellNode({ puzzle, data, state, i, reveal, winning, onCell }) {
     if (state.mode === 'duo') kids.push(el('span', { class: 'cg-owner', 'aria-hidden': 'true' }, cell.owner === 'X' ? 'X' : 'O'));
     else kids.push(el('span', { class: 'cg-cell__check', 'data-icon': 'check', 'aria-hidden': 'true' }));
     kids.push(el('span', { class: 'cg-cell__name' }, p?.name ?? cell.pid));
-    if (state.mode === 'solo') kids.push(el('span', { class: 'cg-cell__rare' }, t('cross-grid.rarity', { n: 100 - (p?.fame ?? 0) })));
     return el('button', {
       class: `cell cell--filled${state.mode === 'solo' ? ' cell--ok' : ''} cg-cell${winning ? ' cg-cell--win' : ''}`,
       type: 'button', disabled: true, 'aria-label': `${where}: ${p?.name ?? ''}`,
@@ -108,9 +107,9 @@ export function renderBoard({ puzzle, data, state, reveal = false, winLine = nul
 /** Summary inside the result sheet: 3×3 check / cross marks (icons, not colour only). */
 export function summaryNode(s) {
   return el('div', { class: 'cg-summary' },
-    el('div', { class: 'cg-mini', role: 'img', 'aria-label': t('cross-grid.score', { n: s.filled, r: s.rarity }) },
+    el('div', { class: 'cg-mini', role: 'img', 'aria-label': t('cross-grid.score', { n: s.filled }) },
       s.correct.map((ok) => el('span', { class: `cg-mini__c ${ok ? 'cg-mini__c--ok' : 'cg-mini__c--no'}`, 'data-icon': ok ? 'check' : 'x' }))),
-    el('p', { class: 'cg-summary__score' }, t('cross-grid.score', { n: s.filled, r: s.rarity })));
+    el('p', { class: 'cg-summary__score' }, t('cross-grid.score', { n: s.filled })));
 }
 
 /**

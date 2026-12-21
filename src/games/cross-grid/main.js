@@ -81,8 +81,6 @@ bootGame({
         won: s.won,
         title: s.won ? t('cross-grid.perfect') : undefined,
         score: s.filled,
-        numeric: s.rarity,
-        higherIsBetter: true,
         summary: summaryNode(s),
         shareText: shareText({ sportName, puzzleNo: ctx.puzzleNo, state, data }),
       };
