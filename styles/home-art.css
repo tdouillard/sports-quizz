@@ -184,3 +184,9 @@
   .art-lg .art-sq { font-size: 11px; }
   .art-lg .art-ic { --art-ic: 13px; }
 }
+
+/* ---------- game pages: sport backdrop below the top bar, fading out above the board ---------- */
+.game-bg { --game-bg-top: 66px; position: absolute; inset: var(--game-bg-top) 0 auto 0; height: 340px; z-index: -1; pointer-events: none;
+  -webkit-mask-image: linear-gradient(#000 0, #000 100px, transparent 340px);
+          mask-image: linear-gradient(#000 0, #000 100px, transparent 340px); }
+.game-bg::before { opacity: .8; }

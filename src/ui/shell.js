@@ -8,6 +8,7 @@ import { recordDaily, markPlayedToday, getStats, getPref, setPref } from '../eng
 import { SPORTS, gameById } from '../registry.js';
 import { showResult } from './result.js';
 import { el } from './dom.js';
+import { sportDecor } from '../home/art.js';
 import { initDropdowns } from '../../vendor/pebble/dropdown.js';
 
 let dropdownsReady = false; // initDropdowns() runs once per page: it also enhances selects added later
@@ -65,7 +66,8 @@ export function bootGame(spec) {
   document.title = `${tx(game.name)} · ${t('brand')}`;
   const body = document.body;
   body.replaceChildren();
-  body.append(renderTopBar({ homeHref: '../../', title: null }));
+  const bg = el('div', { class: 'game-bg surface', 'aria-hidden': 'true' });
+  body.append(bg, renderTopBar({ homeHref: '../../', title: null }));
 
   const page = el('main', { class: 'page page--game' });
   const head = el('div', { class: 'game-head' });
@@ -113,6 +115,8 @@ export function bootGame(spec) {
     const { rng, seed } = rngFor({ game: game.id, sport: state.sport, mode: state.mode, seed: state.seed });
     writeParams(state);
     body.dataset.sport = state.sport;
+    bg.dataset.sport = state.sport;
+    bg.replaceChildren(sportDecor(state.sport));
     renderHead();
     root.replaceChildren(el('div', { class: 'loading' }, el('div', { class: 'spinner' }), t('loading')));
 

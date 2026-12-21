@@ -35,6 +35,6 @@ for (const g of GAMES) {
   mkdirSync(dir, { recursive: true });
   const css = `${g.id}.css`;
   if (!existsSync(join(ROOT, 'styles', css))) writeFileSync(join(ROOT, 'styles', css), `/* ${g.id} styles */\n`);
-  writeFileSync(join(dir, 'index.html'), page({ base: '../../', title: `${g.name.en} · Daily Games`, styles: [css], script: `src/games/${g.id}/main.js` }));
+  writeFileSync(join(dir, 'index.html'), page({ base: '../../', title: `${g.name.en} · Daily Games`, styles: ['home-art.css', css], script: `src/games/${g.id}/main.js` }));
 }
 console.log(`index.html + ${GAMES.length} game pages written`);
