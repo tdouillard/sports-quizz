@@ -1,69 +1,171 @@
-/* Home: sport chips + one card per game with today's status for the selected sport. */
+/* Home: illustrated sport tabs (each with a progress ring), a hero with today's count and the next game,
+   and one card per game for the selected sport. Art: src/home/art.js. Styles: styles/home.css + home-art.css. */
 
 import { paintIcons } from './icons.js';
 import { t, tx, getLang } from './engine/i18n.js';
-import { todayKey, weekKey } from './engine/seed.js';
+import { todayKey, weekKey, dayNumber, msToNextDay } from './engine/seed.js';
 import { getStats, loadProgress, getGlobalStreak, getPref, setPref } from './engine/storage.js';
 import { SPORTS, GAMES } from './registry.js';
 import { renderTopBar } from './ui/shell.js';
 import { el, setVars } from './ui/dom.js';
+import { gameArt, sportDecor } from './home/art.js';
+
+const FINISHED = ['won', 'lost'];
+const MOOD = { nba: 'moodNba', football: 'moodFootball', olympics: 'moodOlympics', lol: 'moodLol' };
 
 document.documentElement.lang = getLang();
 document.title = t('brand');
-let sport = getPref('sport', 'all');
 
-function statusBadge(game, sp) {
+let sport = getPref('sport', null);
+if (!SPORTS.some((s) => s.id === sport)) sport = SPORTS[0].id;
+
+let clock = null; // countdown interval; cleared on every render
+let renderedDay = null;
+
+/** Status of one game for one sport: today's result (this week's for weekly games), or in progress, or new. */
+function statusOf(game, sp) {
   const key = game.cadence === 'weekly' ? weekKey() : todayKey();
   const stats = getStats(game.id, sp);
-  if (stats.lastDate === key) {
-    return stats.lastWon
-      ? el('span', { class: 'badge badge--ok' }, el('span', { 'data-icon': 'check' }), t('solved'))
-      : el('span', { class: 'badge badge--bad' }, el('span', { 'data-icon': 'x' }), t('failed'));
-  }
-  if (loadProgress(game.id, sp, key)) return el('span', { class: 'badge badge--warn' }, el('span', { 'data-icon': 'clock' }), t('inProgress'));
-  return el('span', { class: 'badge badge--neutral' }, el('span', { 'data-icon': 'minus' }), t('notPlayed'));
+  if (stats.lastDate === key) return { s: stats.lastWon ? 'won' : 'lost', score: stats.lastScore ?? null };
+  if (loadProgress(game.id, sp, key)) return { s: 'progress', score: null };
+  return { s: 'new', score: null };
 }
 
-function card(game, i) {
-  const sports = sport === 'all' ? game.sports : game.sports.filter((s) => s === sport);
-  if (!sports.length) return null;
-  const href = (sp) => `play/${game.id}/?sport=${sp}`;
-  const node = el('article', { class: 'card game-card' },
-    el('div', { class: 'game-card__head' },
-      el('span', { class: 'icon-tile', 'data-icon': game.icon }),
+/** One row per game that has this sport: { game, s, score }. */
+function rowsFor(sp) {
+  return GAMES.filter((g) => g.sports.includes(sp)).map((game) => ({ game, ...statusOf(game, sp) }));
+}
+
+/** Plain text of a status, used in the stamp and in the card's accessible name. */
+function statusText({ s, score }) {
+  if (s === 'new') return t('newGame');
+  if (s === 'progress') return t('inProgress');
+  return String(score ?? t(s === 'won' ? 'solved' : 'failed'));
+}
+
+function stamp(row) {
+  if (row.s === 'new') return el('span', { class: 'stamp stamp--new' }, t('newGame'));
+  if (row.s === 'progress') return el('span', { class: 'stamp stamp--progress' }, el('span', { 'data-icon': 'clock' }), t('inProgress'));
+  return el('span', { class: `stamp stamp--${row.s}` }, el('span', { 'data-icon': row.s === 'won' ? 'check' : 'x' }), statusText(row));
+}
+
+function gameCard(row, i) {
+  const { game, s } = row;
+  const name = tx(game.name);
+  const finished = FINISHED.includes(s);
+  const weekly = game.cadence === 'weekly';
+  const art = el('div', { class: 'g__art surface', 'data-sport': sport },
+    gameArt(game.id, sport),
+    stamp(row),
+    finished ? el('span', { class: 'big-check', 'data-icon': s === 'won' ? 'check' : 'x' }) : null);
+  const card = el('a', {
+    class: weekly ? 'g g--wide' : 'g',
+    href: `play/${game.id}/?sport=${sport}`,
+    'data-s': s,
+    'data-sport': sport,
+    title: tx(game.desc),
+    'aria-label': `${name}: ${statusText(row)}`,
+  },
+    art,
+    el('div', { class: 'g__foot' },
       el('div', {},
-        el('h3', { class: 'game-card__name' }, tx(game.name)),
-        el('span', { class: 'tag' }, t(game.cadence === 'weekly' ? 'weekly' : 'daily')))),
-    el('p', { class: 'game-card__desc' }, tx(game.desc)),
-    el('div', { class: 'game-card__foot' },
-      el('div', { class: 'game-card__badges' }, sport === 'all'
-        ? sports.map((sp) => el('a', { class: 'chip', href: href(sp), 'data-sport': sp, title: tx(SPORTS.find((s) => s.id === sp).name) },
-          el('span', { 'data-icon': SPORTS.find((s) => s.id === sp).icon }), tx(SPORTS.find((s) => s.id === sp).name)))
-        : statusBadge(game, sport)),
-      sport === 'all' ? null : el('a', { class: 'btn btn--primary btn--sm', href: href(sport) }, el('span', { 'data-icon': 'play' }), t('play'))));
-  return setVars(node, { '--i': String(i) });
+        el('div', { class: 'g__name' }, name),
+        el('div', { class: 'g__sub' }, el('span', { 'data-icon': 'clock' }), t('minutes', { n: game.mins }),
+          weekly ? ` · ${t('weekly').toLowerCase()}` : '')),
+      el('span', { class: 'g__play', 'data-icon': finished ? 'eye' : 'play' })));
+  return setVars(card, { '--i': String(i) });
 }
 
-function render() {
-  document.body.dataset.sport = sport === 'all' ? '' : sport;
+function sportTab(s, rows) {
+  const selected = s.id === sport;
+  const done = rows.filter((r) => FINISHED.includes(r.s)).length;
+  const ring = setVars(el('span', { class: 'ring' }, `${done}/${rows.length}`),
+    { '--p': String(rows.length ? (done / rows.length) * 100 : 0) });
+  const tab = el('button', {
+    class: 'tab surface', type: 'button', role: 'tab', 'data-sport': s.id,
+    'aria-selected': String(selected), tabindex: selected ? '0' : '-1',
+  },
+    sportDecor(s.id),
+    el('span', { class: 'tab__icon', 'data-icon': s.icon }),
+    el('strong', {}, tx(s.name)),
+    ring);
+  tab.addEventListener('click', () => choose(s.id));
+  return tab;
+}
+
+/** Keeps the countdown to the next UTC day current (every 30 s). Re-renders when the day changes. */
+function startClock(node) {
+  const tick = () => {
+    if (todayKey() !== renderedDay) { render(); return; }
+    const s = Math.floor(msToNextDay() / 1000);
+    node.textContent = `${Math.floor(s / 3600)}h ${String(Math.floor((s % 3600) / 60)).padStart(2, '0')}m`;
+  };
+  tick();
+  clock = setInterval(tick, 30000);
+}
+
+function hero(rows) {
+  const left = rows.length - rows.filter((r) => FINISHED.includes(r.s)).length;
   const streak = getGlobalStreak(todayKey());
-  const chips = el('div', { class: 'chips', role: 'group', 'aria-label': t('sport') },
-    [{ id: 'all', icon: 'trophy', name: { en: t('allSports') } }, ...SPORTS].map((s) => {
-      const b = el('button', { class: 'chip', type: 'button', 'aria-pressed': String(s.id === sport), 'data-sport': s.id === 'all' ? null : s.id },
-        el('span', { 'data-icon': s.icon }), tx(s.name));
-      b.addEventListener('click', () => { sport = s.id; setPref('sport', s.id === 'all' ? null : s.id); render(); });
-      return b;
-    }));
-  const page = el('main', { class: 'page' },
-    el('div', { class: 'home-head' },
-      el('div', {},
-        el('h1', { class: 'page__title' }, t('today')),
-        el('p', { class: 'page__lead' }, new Date().toLocaleDateString(getLang(), { weekday: 'long', day: 'numeric', month: 'long' }))),
-      streak ? el('span', { class: 'badge badge--warn' }, el('span', { 'data-icon': 'flame' }), t('streak', { n: streak })) : null),
-    chips,
-    el('section', { class: 'games' }, GAMES.map(card)));
+  const next = rows.find((r) => r.s === 'progress') || rows.find((r) => r.s === 'new');
+  const countdown = el('b', { class: 'hero__cd' });
+  const node = el('section', { class: 'hero surface', 'data-sport': sport },
+    sportDecor(sport),
+    el('div', { class: 'hero__big' }, String(left)),
+    el('div', {},
+      el('div', { class: 'hero__lbl' }, left ? t('gamesLeft') : t('allDone')),
+      el('div', { class: 'chipline' },
+        streak ? el('span', { class: 'flame' }, el('span', { 'data-icon': 'flame' }), t('streak', { n: streak })) : null,
+        el('span', {}, el('span', { 'data-icon': 'clock' }), countdown),
+        el('span', {}, `#${dayNumber()}`))),
+    next ? el('a', { class: 'cta', href: `play/${next.game.id}/?sport=${sport}`, 'aria-label': `${t('playNext')}: ${tx(next.game.name)}` },
+      el('span', { class: 'cta__ic', 'data-icon': 'play' }),
+      el('span', {}, el('small', {}, t(MOOD[sport])), tx(next.game.name))) : null);
+  startClock(countdown);
+  return node;
+}
+
+function choose(id, { focus = false } = {}) {
+  if (id === sport) return;
+  sport = id;
+  setPref('sport', id);
+  render({ focusTab: focus });
+}
+
+/** Arrow keys (and Home/End) move between the sport tabs and select the tab reached. */
+function onTabKey(e) {
+  const n = SPORTS.length;
+  const i = SPORTS.findIndex((s) => s.id === sport);
+  let next;
+  if (e.key === 'ArrowRight') next = (i + 1) % n;
+  else if (e.key === 'ArrowLeft') next = (i - 1 + n) % n;
+  else if (e.key === 'Home') next = 0;
+  else if (e.key === 'End') next = n - 1;
+  else return;
+  e.preventDefault();
+  choose(SPORTS[next].id, { focus: true });
+}
+
+function render({ focusTab = false } = {}) {
+  clearInterval(clock);
+  renderedDay = todayKey();
+  document.body.dataset.sport = sport;
+
+  const all = SPORTS.map((s) => ({ s, rows: rowsFor(s.id) }));
+  const tabs = el('nav', { class: 'tabs', role: 'tablist', 'aria-label': t('sport') },
+    all.map(({ s, rows }) => sportTab(s, rows)));
+  tabs.addEventListener('keydown', onTabKey);
+
+  const rows = all.find((x) => x.s.id === sport).rows;
+  const page = el('main', { class: 'page home' },
+    el('h1', { class: 'sr-only' }, t('today')),
+    tabs,
+    hero(rows),
+    el('section', { class: 'games' }, rows.map((row, i) => gameCard(row, i))));
+
   document.body.replaceChildren(renderTopBar({ homeHref: './' }), page, el('footer', { class: 'foot' }, t('credits')));
   paintIcons(document.body);
+  if (focusTab) document.querySelector(`[role="tab"][data-sport="${sport}"]`)?.focus();
 }
 
 render();
