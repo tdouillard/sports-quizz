@@ -491,6 +491,38 @@ test('real data: every NBA grid is 6 x 5 and holds all 30 active teams', (t) => 
   }
 });
 
+/* ---------- timer ---------- */
+
+test('tickDelta: counts visible time, nothing while hidden, at most 2 s per tick', () => {
+  assert.equal(logic.MAX_TICK_MS, 2000);
+  assert.equal(logic.tickDelta({ now: 1000, last: 0, visible: true }), 1000);
+  assert.equal(logic.tickDelta({ now: 1000, last: 0, visible: false }), 0, 'hidden: nothing');
+  assert.equal(logic.tickDelta({ now: 3_600_000, last: 0, visible: true }), 2000, 'a sleep without a visibility event is capped');
+  assert.equal(logic.tickDelta({ now: 10, last: 10, visible: true }), 0);
+  assert.equal(logic.tickDelta({ now: 5, last: 10, visible: true }), 0, 'a clock going backwards adds nothing');
+  assert.equal(logic.tickDelta({ now: NaN, last: 10, visible: true }), 0);
+});
+
+test('timer: an hour asleep in the middle of a game adds only the visible seconds', () => {
+  // mirrors main.js: a 1 s tick, a hide (count up to now, then last = now), a show (last = now)
+  let elapsed = 0, last = 0, visible = true;
+  const tick = (now) => { elapsed += logic.tickDelta({ now, last, visible }); last = now; };
+  for (let t = 1000; t <= 5000; t += 1000) tick(t); // 5 visible seconds
+  elapsed += logic.tickDelta({ now: 5500, last, visible: true }); // hidden at 5.5 s: the visible half second counts
+  last = 5500; visible = false;
+  for (let t = 6500; t <= 3_605_500; t += 60_000) tick(t); // a hidden tab ticks about once a minute: nothing counts
+  visible = true; last = 3_605_500; // shown again: the clock restarts from now
+  tick(3_606_500);
+  assert.equal(elapsed, 5000 + 500 + 1000, 'the hour asleep is not counted');
+});
+
+test('timer: a sleep with no visibility event is still capped at one tick', () => {
+  let elapsed = 0, last = 0;
+  for (let t = 1000; t <= 5000; t += 1000) { elapsed += logic.tickDelta({ now: t, last, visible: true }); last = t; }
+  elapsed += logic.tickDelta({ now: 3_605_000, last, visible: true }); // the page thinks it is visible; the clock jumped
+  assert.equal(elapsed, 5000 + 2000);
+});
+
 test('pick: the weekly puzzle index is stable for a given week key', () => {
   const puzzles = readJSON('puzzles/logic-grid/fixtures/nba.json');
   const a = pick(mulberry32(hashString('2026-W51:logic-grid:nba')), puzzles).id;

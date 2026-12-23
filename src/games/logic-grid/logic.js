@@ -88,6 +88,20 @@ export function rankedSeconds(s) {
   return Math.round(s.elapsed / 1000) + HELP_PENALTY_SECONDS * s.helps;
 }
 
+/** Longest time one timer tick may add (ms): a safety net for a sleep that gives no visibilitychange. */
+export const MAX_TICK_MS = 2000;
+
+/**
+ * Milliseconds one tick adds to the playing time. Nothing counts while the page is hidden (a phone asleep, a
+ * background tab), and a tick adds at most MAX_TICK_MS.
+ */
+export function tickDelta({ now, last, visible }) {
+  if (!visible) return 0;
+  const delta = now - last;
+  if (!(delta > 0)) return 0;
+  return Math.min(delta, MAX_TICK_MS);
+}
+
 /** m:ss (or h:mm:ss from one hour). */
 export function fmtTime(totalSeconds) {
   const s = Math.max(0, Math.floor(totalSeconds));

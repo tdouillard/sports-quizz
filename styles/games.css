@@ -1,4 +1,8 @@
 @import url("../vendor/pebble/dropdown.css");
+@import url("../vendor/pebble/button.css");
+@import url("../vendor/pebble/form.css");
+@import url("../vendor/pebble/menu.css");
+@import url("../vendor/pebble/settings.css");
 
 /* Daily Games shared styles. Tokens come from Pebble (vendor/pebble/tokens.css), components are the Hub's (hub/styles/hub.css)
    plus the shared game parts. Each game has its own styles/<game>.css. No inline styles anywhere (CSP): dynamic values
@@ -109,6 +113,14 @@ body[data-sport] .icon-tile, .chip[data-sport] .od-icon { color: var(--sport-tin
 .brand { display: flex; align-items: center; gap: var(--pb-s3); text-decoration: none; }
 .brand__mark { --tile: 40px; --od-icon-size: 20px; background: var(--pb-accent); color: var(--pb-on-accent) !important; box-shadow: var(--pb-raise-sm); }
 .brand__name { font-family: var(--pb-font-display); font-weight: 800; font-size: var(--pb-fs-lg); }
+/* settings menu (gear in the top bar): the popover is Pebble's pb-menu; these rules only add the offline status line */
+.pb-menu__status { display: flex; flex-wrap: wrap; align-items: center; gap: var(--pb-s2) var(--pb-s3); font-size: var(--pb-fs-sm); color: var(--pb-mute); }
+.pb-menu__status-text { flex: 1 1 10rem; min-width: 0; overflow-wrap: anywhere; font-weight: 600; }
+.pb-menu__status .pb-btn { flex: none; }
+.pb-menu .hint { font-size: var(--pb-fs-sm); }
+/* the switch stays next to its label, also on phones */
+.pb-menu .pb-setting { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: var(--pb-s3); padding: 0; }
+.pb-menu .pb-setting__control { width: auto; }
 
 .page { width: 100%; max-width: var(--pb-max-w); margin: 0 auto; padding: var(--pb-s6) var(--pb-s5) var(--pb-s7); display: grid; gap: var(--pb-s6); align-content: start; flex: 1; }
 .page__title { font-size: clamp(26px, 4vw, 36px); }
@@ -190,6 +202,14 @@ dialog:not([open]) { display: none !important; }
   background: var(--pb-toast-bg); color: var(--pb-toast-text); font-weight: 600; box-shadow: 0 12px 32px var(--pb-float);
   animation: toast-in var(--pb-t-med) var(--pb-ease-out);
 }
+
+.app-notice {
+  position: fixed; inset-inline: 0; bottom: calc(env(safe-area-inset-bottom) + var(--pb-s4)); z-index: 45; margin-inline: auto;
+  width: fit-content; max-width: calc(100vw - 32px); display: flex; align-items: center; gap: var(--pb-s2);
+  padding: var(--pb-s2) var(--pb-s2) var(--pb-s2) var(--pb-s4); border-radius: var(--pb-r2);
+  background: var(--pb-bg); box-shadow: var(--pb-raise), 0 12px 32px var(--pb-float); animation: rise var(--pb-t-med) var(--pb-ease-out);
+}
+.app-notice__text { font-weight: 600; font-size: var(--pb-fs-sm); }
 
 @keyframes pop-in { from { opacity: 0; transform: scale(.97); } to { opacity: 1; transform: none; } }
 @keyframes rise { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }

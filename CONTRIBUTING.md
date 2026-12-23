@@ -6,6 +6,7 @@
 3. Before pushing:
    - `npm test` passes, and `npm run coverage` does not show a drop;
    - `npm run check:data` passes if you touched `data/`;
+   - `npm run sw` was run last and `sw.js` is committed (any change to the site's files; `npm test` checks it);
    - regenerated files are committed (`npm run pages` after editing `src/registry.js`,
      `npm run puzzles` after changing the logic grid generator or the data).
 4. Commits follow [Conventional Commits](https://www.conventionalcommits.org/): `feat:`, `fix:`, `docs:`, `chore:`, `test:`.

@@ -163,9 +163,15 @@ function render({ focusTab = false } = {}) {
     hero(rows),
     el('section', { class: 'games' }, rows.map((row, i) => gameCard(row, i))));
 
-  document.body.replaceChildren(renderTopBar({ homeHref: './' }), page, el('footer', { class: 'foot' }, t('credits')));
+  document.body.replaceChildren(renderTopBar({ homeHref: './' }), page, el('footer', { class: 'foot' }, t('credits')),
+    ...document.querySelectorAll('.app-notice'));
   paintIcons(document.body);
   if (focusTab) document.querySelector(`[role="tab"][data-sport="${sport}"]`)?.focus();
 }
+
+// Back on the page (visible again, or restored from the back/forward cache): render at once, so a new day, finished
+// games and the streak are current. One listener pair for the whole page, not one per render.
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') render(); });
+window.addEventListener('pageshow', (e) => { if (e.persisted) render(); });
 
 render();
