@@ -163,7 +163,8 @@ function render({ focusTab = false } = {}) {
     hero(rows),
     el('section', { class: 'games' }, rows.map((row, i) => gameCard(row, i))));
 
-  document.body.replaceChildren(renderTopBar({ homeHref: './' }), page, el('footer', { class: 'foot' }, t('credits')));
+  document.body.replaceChildren(renderTopBar({ homeHref: './' }), page, el('footer', { class: 'foot' }, t('credits')),
+    ...document.querySelectorAll('.app-notice'));
   paintIcons(document.body);
   if (focusTab) document.querySelector(`[role="tab"][data-sport="${sport}"]`)?.focus();
 }
