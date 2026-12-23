@@ -169,4 +169,9 @@ function render({ focusTab = false } = {}) {
   if (focusTab) document.querySelector(`[role="tab"][data-sport="${sport}"]`)?.focus();
 }
 
+// Back on the page (visible again, or restored from the back/forward cache): render at once, so a new day, finished
+// games and the streak are current. One listener pair for the whole page, not one per render.
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') render(); });
+window.addEventListener('pageshow', (e) => { if (e.persisted) render(); });
+
 render();

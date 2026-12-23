@@ -7,6 +7,8 @@ import { rngFor, todayKey, weekKey, dayNumber } from '../engine/seed.js';
 import { recordDaily, markPlayedToday, getStats, getPref, setPref } from '../engine/storage.js';
 import { SPORTS, gameById } from '../registry.js';
 import { showResult } from './result.js';
+import { showNotice, hideNotice } from './notice.js';
+import { watchDay } from './day-watch.js';
 import { el } from './dom.js';
 import { sportDecor } from '../home/art.js';
 import { initDropdowns } from '../../vendor/pebble/dropdown.js';
@@ -78,6 +80,7 @@ export function bootGame(spec) {
 
   let state = readParams(game);
   let cleanup = null;
+  let stopDayWatch = null; // daily only: tells the player when the UTC day (or week) has changed under an open puzzle
 
   function renderHead() {
     const sportChips = el('div', { class: 'chips', role: 'group', 'aria-label': t('sport') },
@@ -109,8 +112,19 @@ export function bootGame(spec) {
   async function start() {
     if (typeof cleanup === 'function') { try { cleanup(); } catch { /* ignore */ } }
     cleanup = null;
+    stopDayWatch?.();
+    stopDayWatch = null;
+    hideNotice('new-day');
     const weekly = game.cadence === 'weekly';
     const dateKey = weekly ? weekKey() : todayKey();
+    if (state.mode === 'daily') {
+      // the puzzle in progress is kept; the player is offered the new one (Play it → start() again)
+      stopDayWatch = watchDay({
+        dateKey,
+        currentKey: weekly ? weekKey : todayKey,
+        onNewDay: () => showNotice({ id: 'new-day', text: t('newDay.text'), action: t('newDay.action'), onAction: start }),
+      });
+    }
     if (state.mode === 'practice' && !state.seed) state.seed = String(Math.floor(Math.random() * 1e9));
     const { rng, seed } = rngFor({ game: game.id, sport: state.sport, mode: state.mode, seed: state.seed });
     writeParams(state);
