@@ -1,4 +1,8 @@
 @import url("../vendor/pebble/dropdown.css");
+@import url("../vendor/pebble/button.css");
+@import url("../vendor/pebble/form.css");
+@import url("../vendor/pebble/menu.css");
+@import url("../vendor/pebble/settings.css");
 
 /* Daily Games shared styles. Tokens come from Pebble (vendor/pebble/tokens.css), components are the Hub's (hub/styles/hub.css)
    plus the shared game parts. Each game has its own styles/<game>.css. No inline styles anywhere (CSP): dynamic values
@@ -109,6 +113,11 @@ body[data-sport] .icon-tile, .chip[data-sport] .od-icon { color: var(--sport-tin
 .brand { display: flex; align-items: center; gap: var(--pb-s3); text-decoration: none; }
 .brand__mark { --tile: 40px; --od-icon-size: 20px; background: var(--pb-accent); color: var(--pb-on-accent) !important; box-shadow: var(--pb-raise-sm); }
 .brand__name { font-family: var(--pb-font-display); font-weight: 800; font-size: var(--pb-fs-lg); }
+/* settings menu (gear in the top bar): the popover is Pebble's pb-menu; these rules only add the offline status line */
+.pb-menu__status { display: flex; flex-wrap: wrap; align-items: center; gap: var(--pb-s2) var(--pb-s3); font-size: var(--pb-fs-sm); color: var(--pb-mute); }
+.pb-menu__status-text { flex: 1 1 10rem; min-width: 0; overflow-wrap: anywhere; font-weight: 600; }
+.pb-menu__status .pb-btn { flex: none; }
+.pb-menu .hint { font-size: var(--pb-fs-sm); }
 
 .page { width: 100%; max-width: var(--pb-max-w); margin: 0 auto; padding: var(--pb-s6) var(--pb-s5) var(--pb-s7); display: grid; gap: var(--pb-s6); align-content: start; flex: 1; }
 .page__title { font-size: clamp(26px, 4vw, 36px); }

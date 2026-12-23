@@ -1,20 +1,32 @@
 /* en / fr / de, like the Hub. Each game registers its own strings with addStrings(); shared strings are below.
-   Localised data values are objects { en, fr, de } read with tx(). */
+   Localised data values are objects { en, fr, de } read with tx(). The language is the Hub's shared preference
+   (vendor/hub-kit/prefs.js), read once and cached: t() runs for every string, and the kit re-reads the cookie each time. */
+import { getLang as kitGetLang, setLang as kitSetLang, setTheme as kitSetTheme, LANGS } from '../../vendor/hub-kit/prefs.js';
+import { migratePrefs } from './prefs-migrate.js';
 
-const LANGS = ['en', 'fr', 'de'];
 const STRINGS = { en: {}, fr: {}, de: {} };
 
-export function getLang() {
-  try {
-    const saved = localStorage.getItem('dg.lang');
-    if (LANGS.includes(saved)) return saved;
-  } catch { /* blocked */ }
-  const nav = (globalThis.navigator?.language || 'en').slice(0, 2);
-  return LANGS.includes(nav) ? nav : 'en';
+let lang = null;      // the cached language, set on the first read
+let migrated = false; // the old dg.* choices move to the Hub's keys once, before the first read
+
+function ensureMigrated() {
+  if (migrated) return;
+  migrated = true;
+  migratePrefs({ setLang: kitSetLang, setTheme: kitSetTheme });
 }
-export function setLang(lang) {
-  try { localStorage.setItem('dg.lang', lang); } catch { /* blocked */ }
-  document.documentElement.lang = lang;
+
+export function getLang() {
+  if (lang === null) {
+    ensureMigrated();
+    lang = kitGetLang();
+  }
+  return lang;
+}
+export function setLang(value) {
+  ensureMigrated();
+  lang = kitSetLang(value);
+  if (globalThis.document) document.documentElement.lang = lang;
+  return lang;
 }
 export const LANGUAGES = LANGS;
 

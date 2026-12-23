@@ -1,8 +1,8 @@
-/* Page shell shared by every game page: top bar (brand, theme, language), sport chips, Daily/Practice switch,
+/* Page shell shared by every game page: top bar (brand, settings menu), sport chips, Daily/Practice switch,
    and the game lifecycle (bootGame). See docs/GAME-API.md for the contract. */
 
-import { paintIcons, iconSvg } from '../icons.js';
-import { t, tx, getLang, setLang, applyI18n, LANGUAGES } from '../engine/i18n.js';
+import { paintIcons } from '../icons.js';
+import { t, tx, getLang, applyI18n } from '../engine/i18n.js';
 import { rngFor, todayKey, weekKey, dayNumber } from '../engine/seed.js';
 import { recordDaily, markPlayedToday, getStats, getPref, setPref } from '../engine/storage.js';
 import { SPORTS, gameById } from '../registry.js';
@@ -10,34 +10,23 @@ import { showResult } from './result.js';
 import { el } from './dom.js';
 import { sportDecor } from '../home/art.js';
 import { initDropdowns } from '../../vendor/pebble/dropdown.js';
+import { initPwa } from '../pwa.js';
+import { createMenu } from './menu.js';
 
 let dropdownsReady = false; // initDropdowns() runs once per page: it also enhances selects added later
+let pwaReady = false;       // initPwa() runs once per page
 
-export function currentTheme() { return document.documentElement.getAttribute('data-theme') || 'light'; }
-function setTheme(theme) {
-  document.documentElement.setAttribute('data-theme', theme);
-  try { localStorage.setItem('dg.theme', theme); } catch { /* blocked */ }
-}
-
-/** Top bar: brand (link home), optional title, language select, theme toggle. `homeHref` is relative to the page. */
+/** Top bar: brand (link home), optional title, settings menu (gear). `homeHref` is relative to the page. */
 export function renderTopBar({ homeHref = './', title } = {}) {
-  const themeBtn = el('button', { class: 'btn btn--icon', type: 'button', 'aria-label': t('theme') });
-  const paintTheme = () => { themeBtn.innerHTML = iconSvg(currentTheme() === 'dark' ? 'sun' : 'moon'); };
-  paintTheme();
-  themeBtn.addEventListener('click', () => { setTheme(currentTheme() === 'dark' ? 'light' : 'dark'); paintTheme(); });
-
-  // a Pebble dropdown (rounded list, themed) instead of the browser's native list; the select keeps the value
-  const langSel = el('select', { class: 'pb-select', 'aria-label': t('lang') },
-    LANGUAGES.map((l) => el('option', { value: l, selected: l === getLang() || undefined }, l.toUpperCase())));
+  if (!pwaReady) { initPwa(); pwaReady = true; }
   if (!dropdownsReady) { initDropdowns(); dropdownsReady = true; }
-  langSel.addEventListener('change', () => { setLang(langSel.value); location.reload(); });
 
   return el('header', { class: 'top' }, el('div', { class: 'top__inner' },
     el('a', { class: 'brand', href: homeHref },
       el('span', { class: 'icon-tile brand__mark', 'data-icon': 'trophy' }),
       el('span', { class: 'brand__name' }, t('brand'))),
     title ? el('span', { class: 'top__title' }, title) : null,
-    el('div', { class: 'top__tools' }, langSel, themeBtn)));
+    el('div', { class: 'top__tools' }, createMenu())));
 }
 
 function readParams(game) {
