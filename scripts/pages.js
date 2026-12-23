@@ -37,7 +37,7 @@ const page = ({ base, title, path, styles, script }) => `<!doctype html>
 <meta name="twitter:title" content="${title}">
 <meta name="twitter:description" content="${DESCRIPTION}">
 <meta name="twitter:image" content="${IMAGE}">
-<script src="${base}src/theme-boot.js"></script>
+<script src="${base}vendor/hub-kit/theme-boot.js"></script>
 <link rel="stylesheet" href="${base}vendor/pebble/tokens.css">
 <link rel="stylesheet" href="${base}styles/fonts.css">
 <link rel="stylesheet" href="${base}styles/games.css">
