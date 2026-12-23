@@ -13,7 +13,8 @@
   no runtime dependency. Style: Pebble tokens in `vendor/pebble/`.
 - `src/engine/` and `src/ui/` are shared; each game lives in `src/games/<id>/` with a pure, Node-importable `logic.js`.
 - How a game plugs in: `docs/GAME-API.md`. Data format: `docs/DATA.md`. Design notes: `PLAN.md`.
-- `index.html` and `play/*/index.html` are generated from `src/registry.js` by `npm run pages`: don't edit them by hand.
+- `vendor/hub-kit/` is copied from the Hub's kit by `npm run vendor`: don't edit it by hand. Offline mode: `src/pwa.js` and `scripts/sw-template.js`.
+- `index.html`, `play/*/index.html` and `manifest.webmanifest` are generated from `src/registry.js` by `npm run pages`: don't edit them by hand.
 
 ## Conventions
 - Default branch is `dev`: branch from `dev`, open PRs into `dev` (there is no `main`).
@@ -29,5 +30,6 @@
 - Don't delete `CNAME` or `.nojekyll` (GitHub Pages).
 
 ## Verification
+- After any change to the site's files (src, styles, data, vendor, pages): `npm run sw` and commit `sw.js`, or installed apps never get it.
 - After a UI change: refresh `screenshots/`.
 - After a data change: `npm run check:data`.

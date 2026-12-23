@@ -37,7 +37,9 @@ No sign-in: stats and streaks stay in the browser.
   | Connections | 16 names, 4 hidden groups |
 
 - Daily mode (same puzzle for everyone today) and unlimited practice mode.
-- English, French and German; light and dark themes.
+- English, French and German; light and dark themes (settings menu, shared with the Hub and its apps).
+- Installable as an app, with an **offline mode**: every game works without internet. It turns on when you install the app,
+  and can be switched on or off in the settings menu (about 14 MB on the device).
 - Static site (HTML, CSS, ES modules): no build step, no framework, no runtime dependency, served by GitHub Pages
   in the Hub's style (Pebble).
 
@@ -71,7 +73,15 @@ npm run coverage     # same tests with coverage, writes lcov.info
 npm run check:data   # validates data/<sport>/ against docs/DATA.md
 ```
 
+### Try the offline mode locally
+
+The service worker is off on localhost unless asked: open http://localhost:3030/?sw=1, then turn on *Offline mode* in the
+settings menu.
+
 ### Rebuild generated files
+
+After any change to the site's files, run `npm run sw` and commit `sw.js`: it lists every offline file with its hash, and
+installed apps only update when it changes (`npm test` fails if it is out of date).
 
 The generated files are committed; rebuild them after changing their sources:
 
