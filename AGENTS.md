@@ -5,7 +5,7 @@
 - Run: `npm start` (port 3030, override with `PORT`; `?data=fixtures` uses the test data)
 - Test: `npm test` (must pass before every commit); coverage: `npm run coverage` (writes `lcov.info`); CI runs `npm run test:ci` (also writes `junit.xml` for the Hub test badges)
 - Data validation: `npm run check:data`
-- Generators: `npm run pages`, `npm run puzzles`, `npm run maps` (outputs are committed)
+- Generators: `npm run pages`, `npm run sw` (after `pages`: writes the offline worker's file list), `npm run puzzles`, `npm run maps` (outputs are committed)
 - Lint / format: none configured
 
 ## Stack and layout

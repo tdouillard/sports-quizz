@@ -8,8 +8,9 @@ const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
 const TYPES = {
   '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8',
   '.json': 'application/json', '.woff2': 'font/woff2', '.svg': 'image/svg+xml', '.png': 'image/png', '.ico': 'image/x-icon',
+  '.webmanifest': 'application/manifest+json',
 };
-const PUBLIC = /^\/(index\.html|play\/|src\/|styles\/|vendor\/|data\/|puzzles\/|maps\/|tests\/fixtures\/)/;
+const PUBLIC = /^\/(index\.html|sw\.js|manifest\.webmanifest|assets\/|play\/|src\/|styles\/|vendor\/|data\/|puzzles\/|maps\/|tests\/fixtures\/)/;
 
 createServer(async (req, res) => {
   let path = decodeURIComponent(new URL(req.url, 'http://localhost').pathname);

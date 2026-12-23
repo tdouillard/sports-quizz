@@ -11,6 +11,28 @@ const SITE = 'https://sports-quizz.tdouillard.fr';
 const DESCRIPTION = 'Daily sports and esports quiz mini-games: NBA, football, Olympics and LoL Esports. A new puzzle every day.';
 const IMAGE = `${SITE}/assets/og-image.png`;
 
+/* The web app manifest (install prompt, icons, one shortcut per game). Written to manifest.webmanifest. */
+export function manifestJson() {
+  return JSON.stringify({
+    id: '/',
+    name: 'Daily Games',
+    short_name: 'Daily Games',
+    description: DESCRIPTION,
+    start_url: '/',
+    scope: '/',
+    display: 'standalone',
+    background_color: '#e4e9f0',
+    theme_color: '#3554d6',
+    lang: 'en',
+    icons: [
+      { src: 'assets/icon-192.png', sizes: '192x192', type: 'image/png' },
+      { src: 'assets/icon-512.png', sizes: '512x512', type: 'image/png' },
+      { src: 'assets/icon-maskable-512.png', sizes: '512x512', type: 'image/png', purpose: 'maskable' },
+    ],
+    shortcuts: GAMES.map((g) => ({ name: g.name.en, url: `/play/${g.id}/` })),
+  }, null, 2) + '\n';
+}
+
 /* Link previews (Open Graph, Twitter/X) need absolute URLs; scrapers do not run the page's JavaScript. */
 const page = ({ base, title, path, styles, script }) => `<!doctype html>
 <html lang="en" data-theme="light">
@@ -24,6 +46,9 @@ const page = ({ base, title, path, styles, script }) => `<!doctype html>
 <meta name="theme-color" content="#3554d6">
 <link rel="canonical" href="${SITE}${path}">
 <link rel="icon" href="${base}assets/icon.svg" type="image/svg+xml">
+<link rel="manifest" href="${base}manifest.webmanifest">
+<link rel="apple-touch-icon" href="${base}assets/apple-touch-icon.png">
+<meta name="apple-mobile-web-app-title" content="Daily Games">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="Daily Games">
 <meta property="og:title" content="${title}">
@@ -51,12 +76,16 @@ ${styles.map((s) => `<link rel="stylesheet" href="${base}styles/${s}">`).join('\
 </html>
 `;
 
-writeFileSync(join(ROOT, 'index.html'), page({ base: '', title: 'Daily Games', path: '/', styles: ['home.css', 'home-art.css'], script: 'src/home.js' }));
-for (const g of GAMES) {
-  const dir = join(ROOT, 'play', g.id);
-  mkdirSync(dir, { recursive: true });
-  const css = `${g.id}.css`;
-  if (!existsSync(join(ROOT, 'styles', css))) writeFileSync(join(ROOT, 'styles', css), `/* ${g.id} styles */\n`);
-  writeFileSync(join(dir, 'index.html'), page({ base: '../../', title: `${g.name.en} · Daily Games`, path: `/play/${g.id}/`, styles: ['home-art.css', css], script: `src/games/${g.id}/main.js` }));
+/* Only when run as a script: the tests import manifestJson() and must not rewrite the site. */
+if (process.argv[1] === fileURLToPath(import.meta.url)) {
+  writeFileSync(join(ROOT, 'index.html'), page({ base: '', title: 'Daily Games', path: '/', styles: ['home.css', 'home-art.css'], script: 'src/home.js' }));
+  for (const g of GAMES) {
+    const dir = join(ROOT, 'play', g.id);
+    mkdirSync(dir, { recursive: true });
+    const css = `${g.id}.css`;
+    if (!existsSync(join(ROOT, 'styles', css))) writeFileSync(join(ROOT, 'styles', css), `/* ${g.id} styles */\n`);
+    writeFileSync(join(dir, 'index.html'), page({ base: '../../', title: `${g.name.en} · Daily Games`, path: `/play/${g.id}/`, styles: ['home-art.css', css], script: `src/games/${g.id}/main.js` }));
+  }
+  writeFileSync(join(ROOT, 'manifest.webmanifest'), manifestJson());
+  console.log(`index.html + ${GAMES.length} game pages + manifest written`);
 }
-console.log(`index.html + ${GAMES.length} game pages written`);

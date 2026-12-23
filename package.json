@@ -7,6 +7,7 @@
   "scripts": {
     "start": "node scripts/serve.js",
     "pages": "node scripts/pages.js",
+    "sw": "node scripts/sw.js",
     "maps": "node scripts/maps/build.js",
     "flags": "node scripts/flags.js",
     "puzzles": "node scripts/puzzles/logic-grid.js",
