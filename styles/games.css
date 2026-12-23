@@ -118,6 +118,9 @@ body[data-sport] .icon-tile, .chip[data-sport] .od-icon { color: var(--sport-tin
 .pb-menu__status-text { flex: 1 1 10rem; min-width: 0; overflow-wrap: anywhere; font-weight: 600; }
 .pb-menu__status .pb-btn { flex: none; }
 .pb-menu .hint { font-size: var(--pb-fs-sm); }
+/* the switch stays next to its label, also on phones */
+.pb-menu .pb-setting { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: var(--pb-s3); padding: 0; }
+.pb-menu .pb-setting__control { width: auto; }
 
 .page { width: 100%; max-width: var(--pb-max-w); margin: 0 auto; padding: var(--pb-s6) var(--pb-s5) var(--pb-s7); display: grid; gap: var(--pb-s6); align-content: start; flex: 1; }
 .page__title { font-size: clamp(26px, 4vw, 36px); }
