@@ -1,0 +1,64 @@
+{
+  "id": "/",
+  "name": "Daily Games",
+  "short_name": "Daily Games",
+  "description": "Daily sports and esports quiz mini-games: NBA, football, Olympics and LoL Esports. A new puzzle every day.",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#e4e9f0",
+  "theme_color": "#3554d6",
+  "lang": "en",
+  "icons": [
+    {
+      "src": "assets/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png"
+    },
+    {
+      "src": "assets/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png"
+    },
+    {
+      "src": "assets/icon-maskable-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ],
+  "shortcuts": [
+    {
+      "name": "Mystery player",
+      "url": "/play/mystery/"
+    },
+    {
+      "name": "Cross grid",
+      "url": "/play/cross-grid/"
+    },
+    {
+      "name": "Connections",
+      "url": "/play/connections/"
+    },
+    {
+      "name": "Career map",
+      "url": "/play/career-map/"
+    },
+    {
+      "name": "Fill the list",
+      "url": "/play/fill-list/"
+    },
+    {
+      "name": "Higher or lower",
+      "url": "/play/higher-lower/"
+    },
+    {
+      "name": "Which one?",
+      "url": "/play/league-pick/"
+    },
+    {
+      "name": "Logic grid",
+      "url": "/play/logic-grid/"
+    }
+  ]
+}
