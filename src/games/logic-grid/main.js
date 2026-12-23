@@ -13,7 +13,7 @@ import { cellName } from './clues.js';
 import { createBoard } from './view.js';
 import {
   createState, restoreState, guess, revealCell, giveUp, markWon, isSolved,
-  rankedSeconds, fmtTime, shareText,
+  rankedSeconds, fmtTime, shareText, tickDelta,
 } from './logic.js';
 
 addStrings({
@@ -206,19 +206,36 @@ bootGame({
     paintTimer();
     if (finished) ctx.showFinished(makeResult(state.status === 'won'));
 
-    // timer: counts from the first guess; saved every ~10 s
+    // timer: counts from the first guess, only while the page is visible (a phone asleep adds nothing); saved every ~10 s
+    const visible = () => document.visibilityState !== 'hidden';
+    const accrue = (now, wasVisible) => {
+      state = { ...state, elapsed: state.elapsed + tickDelta({ now, last, visible: wasVisible }) };
+    };
     const timerId = setInterval(() => {
       const now = Date.now();
       if (!finished && state.started) {
-        state = { ...state, elapsed: state.elapsed + (now - last) };
+        accrue(now, visible());
         paintTimer();
         if (++persistTicks % 10 === 0) persist();
       }
       last = now;
     }, 1000);
+    // hidden: count the time up to now, save; visible again: the clock restarts from now
+    const onVisibility = () => {
+      const now = Date.now();
+      if (visible()) { last = now; return; }
+      if (!finished && state.started) {
+        accrue(now, true); // the page was visible up to this moment
+        paintTimer();
+        persist();
+      }
+      last = now;
+    };
+    document.addEventListener('visibilitychange', onVisibility);
 
     return () => {
       clearInterval(timerId);
+      document.removeEventListener('visibilitychange', onVisibility);
       view.destroy();
     };
   },
