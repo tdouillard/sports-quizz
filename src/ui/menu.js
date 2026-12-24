@@ -1,5 +1,5 @@
 /* Settings menu of the top bar: a gear button that opens a Pebble popover (pb-menu). It holds the language and theme (the
-   Hub's shared preferences), offline mode and install when the browser allows them, and a link to the Hub.
+   Hub's shared preferences), and offline mode and install when the browser allows them.
    The home page rebuilds the top bar on every render, so nothing is listened to while the menu is closed: the document
    listeners and the pwa subscription exist only while it is open. */
 import { el } from './dom.js';
@@ -14,27 +14,26 @@ addStrings({
     'menu.offline': 'Offline mode', 'menu.offlineHint': 'Play every game without internet. Uses about 14 MB.',
     'menu.offlineDownloading': 'Downloading… {done}/{total}', 'menu.offlineReady': 'Ready offline.', 'menu.offlineError': 'Download failed.',
     'menu.offlineConfirm': 'You are offline. If you turn off offline mode, the app will not open again until you are back online. Your stats are kept. Turn it off anyway?',
-    'menu.install': 'Install the app', 'menu.installIos': 'To install: Share, then Add to Home Screen.', 'menu.openHub': 'Open the Hub',
+    'menu.install': 'Install the app', 'menu.installIos': 'To install: Share, then Add to Home Screen.',
   },
   fr: {
     'menu.open': 'Réglages', 'menu.theme': 'Thème', 'menu.light': 'Clair', 'menu.dark': 'Sombre',
     'menu.offline': 'Mode hors ligne', 'menu.offlineHint': 'Jouez à tous les jeux sans connexion. Environ 14\u00a0Mo.',
     'menu.offlineDownloading': 'Téléchargement… {done}/{total}', 'menu.offlineReady': 'Disponible hors ligne.', 'menu.offlineError': 'Échec du téléchargement.',
     'menu.offlineConfirm': 'Vous êtes hors connexion. Si vous désactivez le mode hors ligne, l’application ne s’ouvrira plus tant que vous ne serez pas reconnecté. Vos statistiques sont conservées. Désactiver quand même\u00a0?',
-    'menu.install': 'Installer l’application', 'menu.installIos': 'Pour installer\u00a0: touchez Partager, puis «\u00a0Sur l’écran d’accueil\u00a0».', 'menu.openHub': 'Ouvrir le Hub',
+    'menu.install': 'Installer l’application', 'menu.installIos': 'Pour installer\u00a0: touchez Partager, puis «\u00a0Sur l’écran d’accueil\u00a0».',
   },
   de: {
     'menu.open': 'Einstellungen', 'menu.theme': 'Design', 'menu.light': 'Hell', 'menu.dark': 'Dunkel',
     'menu.offline': 'Offline-Modus', 'menu.offlineHint': 'Alle Spiele ohne Internet spielen. Benötigt etwa 14 MB.',
     'menu.offlineDownloading': 'Wird heruntergeladen… {done}/{total}', 'menu.offlineReady': 'Offline verfügbar.', 'menu.offlineError': 'Download fehlgeschlagen.',
     'menu.offlineConfirm': 'Sie sind offline. Wenn Sie den Offline-Modus ausschalten, lässt sich die App erst wieder öffnen, wenn Sie online sind. Ihre Statistiken bleiben erhalten. Trotzdem ausschalten?',
-    'menu.install': 'App installieren', 'menu.installIos': 'Zum Installieren: „Teilen“ tippen, dann „Zum Home-Bildschirm“.', 'menu.openHub': 'Zum Hub',
+    'menu.install': 'App installieren', 'menu.installIos': 'Zum Installieren: „Teilen“ tippen, dann „Zum Home-Bildschirm“.',
   },
 });
 
 const LANG_NAMES = { en: 'English', fr: 'Français', de: 'Deutsch' };
 const THEMES = ['light', 'dark'];
-const HUB_URL = 'https://hub.tdouillard.fr/';
 let menuCount = 0;
 
 /* A failed action must not leave an unhandled rejection; the pwa status line shows the error. */
@@ -149,9 +148,7 @@ export function createMenu() {
       el('span', { class: 'pb-menu__label', id: themeId }, t('menu.theme')),
       el('div', { class: 'pb-seg' }, themeButtons)),
     offline ? offline.section : null,
-    install.section,
-    el('div', { class: 'pb-menu__section' },
-      el('a', { class: 'pb-btn pb-btn--ghost', href: HUB_URL }, t('menu.openHub'))));
+    install.section);
 
   let open = false;
   let stopPwa = null;
