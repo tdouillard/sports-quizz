@@ -6,11 +6,21 @@
 3. Before pushing:
    - `npm test` passes, and `npm run coverage` does not show a drop;
    - `npm run check:data` passes if you touched `data/`;
+   - a change players can notice has its version (see [Versions](#versions));
    - `npm run sw` was run last and `sw.js` is committed (any change to the site's files; `npm test` checks it);
    - regenerated files are committed (`npm run pages` after editing `src/registry.js`,
      `npm run puzzles` after changing the logic grid generator or the data).
 4. Commits follow [Conventional Commits](https://www.conventionalcommits.org/): `feat:`, `fix:`, `docs:`, `chore:`, `test:`.
 5. Open a PR with a short description, and a screenshot for UI changes (refresh `screenshots/` if the main pages changed).
+
+## Versions
+One version per change that players can notice, in the same PR; documentation, CI and internal changes have none.
+1. Add the version at the top of `CHANGELOG.md`: a feature bumps the minor version (`### Minor Changes`), a fix bumps the
+   patch version (`### Patch Changes`). Write what changes for the player, not the code.
+2. Set the same version in `package.json`.
+3. Run `npm run pages` (writes `src/version.js`, shown at the bottom of the settings menu), then `npm run sw`.
+
+`npm test` fails when these do not match. If another PR took the number first, take the next one.
 
 ## Adding a game
 Follow [docs/GAME-API.md](docs/GAME-API.md): a game owns `src/games/<id>/`, `styles/<id>.css`, `tests/<id>.test.js`

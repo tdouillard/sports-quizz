@@ -86,7 +86,7 @@ installed apps only update when it changes (`npm test` fails if it is out of dat
 The generated files are committed; rebuild them after changing their sources:
 
 ```sh
-npm run pages        # index.html and play/<game>/index.html from src/registry.js
+npm run pages        # index.html and play/<game>/index.html from src/registry.js, src/version.js from package.json
 npm run puzzles      # logic grid pools: puzzles/logic-grid/<sport>.json (deterministic)
 npm run maps         # career map outlines: maps/<region>.json (downloads Natural Earth once)
 ```
@@ -117,7 +117,7 @@ tests/              node --test unit tests and fixtures
 vendor/             Pebble tokens, fonts, flags
 ```
 
-Docs: [PLAN.md](PLAN.md) (game ideas and decisions), [docs/HOW-IT-WORKS.md](docs/HOW-IT-WORKS.md) (how it all fits: data, puzzles, storage),
+Docs: [CHANGELOG.md](CHANGELOG.md) (versions), [PLAN.md](PLAN.md) (game ideas and decisions), [docs/HOW-IT-WORKS.md](docs/HOW-IT-WORKS.md) (how it all fits: data, puzzles, storage),
 [docs/DATA.md](docs/DATA.md) (data format),
 [docs/GAME-API.md](docs/GAME-API.md) (how a game plugs into the shell).
 

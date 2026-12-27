@@ -1,6 +1,7 @@
-/* Writes index.html and play/<game>/index.html from one template, so every page has the same head and CSP.
-   Run `npm run pages` after adding a game to src/registry.js. A game's own stylesheet is styles/<game>.css. */
-import { writeFileSync, mkdirSync, existsSync } from 'node:fs';
+/* Writes index.html and play/<game>/index.html from one template, so every page has the same head and CSP, and
+   src/version.js from package.json. Run `npm run pages` after adding a game to src/registry.js or changing the version.
+   A game's own stylesheet is styles/<game>.css. */
+import { readFileSync, writeFileSync, mkdirSync, existsSync } from 'node:fs';
 import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { GAMES } from '../src/registry.js';
@@ -31,6 +32,12 @@ export function manifestJson() {
     ],
     shortcuts: GAMES.map((g) => ({ name: g.name.en, url: `/play/${g.id}/` })),
   }, null, 2) + '\n';
+}
+
+/* The version of package.json as a module: package.json itself is not part of the offline site. Written to src/version.js. */
+export function versionJs() {
+  const { version } = JSON.parse(readFileSync(join(ROOT, 'package.json'), 'utf8'));
+  return `/* Generated from package.json by scripts/pages.js (npm run pages). Do not edit. */\nexport const VERSION = '${version}';\n`;
 }
 
 /* Link previews (Open Graph, Twitter/X) need absolute URLs; scrapers do not run the page's JavaScript. */
@@ -76,7 +83,7 @@ ${styles.map((s) => `<link rel="stylesheet" href="${base}styles/${s}">`).join('\
 </html>
 `;
 
-/* Only when run as a script: the tests import manifestJson() and must not rewrite the site. */
+/* Only when run as a script: the tests import its functions and must not rewrite the site. */
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
   writeFileSync(join(ROOT, 'index.html'), page({ base: '', title: 'Daily Games', path: '/', styles: ['home.css', 'home-art.css'], script: 'src/home.js' }));
   for (const g of GAMES) {
@@ -87,5 +94,6 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
     writeFileSync(join(dir, 'index.html'), page({ base: '../../', title: `${g.name.en} · Daily Games`, path: `/play/${g.id}/`, styles: ['home-art.css', css], script: `src/games/${g.id}/main.js` }));
   }
   writeFileSync(join(ROOT, 'manifest.webmanifest'), manifestJson());
-  console.log(`index.html + ${GAMES.length} game pages + manifest written`);
+  writeFileSync(join(ROOT, 'src', 'version.js'), versionJs());
+  console.log(`index.html + ${GAMES.length} game pages + manifest + src/version.js written`);
 }

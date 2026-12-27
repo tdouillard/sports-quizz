@@ -1,5 +1,5 @@
 /* Settings menu of the top bar: a gear button that opens a Pebble popover (pb-menu). It holds the language and theme (the
-   Hub's shared preferences), and offline mode and install when the browser allows them.
+   Hub's shared preferences), and offline mode and install when the browser allows them, then the app version.
    The home page rebuilds the top bar on every render, so nothing is listened to while the menu is closed: the document
    listeners and the pwa subscription exist only while it is open. */
 import { el } from './dom.js';
@@ -7,24 +7,25 @@ import { paintIcons } from '../icons.js';
 import { addStrings, t, getLang, setLang, LANGUAGES } from '../engine/i18n.js';
 import { getTheme, setTheme } from '../../vendor/hub-kit/prefs.js';
 import { getPwaState, onPwaChange, promptInstall, retryOffline, setOffline } from '../pwa.js';
+import { VERSION } from '../version.js';
 
 addStrings({
   en: {
-    'menu.open': 'Settings', 'menu.theme': 'Theme', 'menu.light': 'Light', 'menu.dark': 'Dark',
+    'menu.open': 'Settings', 'menu.version': 'Version {version}', 'menu.theme': 'Theme', 'menu.light': 'Light', 'menu.dark': 'Dark',
     'menu.offline': 'Offline mode', 'menu.offlineHint': 'Play every game without internet. Uses about 14 MB.',
     'menu.offlineDownloading': 'Downloading… {done}/{total}', 'menu.offlineReady': 'Ready offline.', 'menu.offlineError': 'Download failed.',
     'menu.offlineConfirm': 'You are offline. If you turn off offline mode, the app will not open again until you are back online. Your stats are kept. Turn it off anyway?',
     'menu.install': 'Install the app', 'menu.installIos': 'To install: Share, then Add to Home Screen.',
   },
   fr: {
-    'menu.open': 'Réglages', 'menu.theme': 'Thème', 'menu.light': 'Clair', 'menu.dark': 'Sombre',
+    'menu.open': 'Réglages', 'menu.version': 'Version {version}', 'menu.theme': 'Thème', 'menu.light': 'Clair', 'menu.dark': 'Sombre',
     'menu.offline': 'Mode hors ligne', 'menu.offlineHint': 'Jouez à tous les jeux sans connexion. Environ 14\u00a0Mo.',
     'menu.offlineDownloading': 'Téléchargement… {done}/{total}', 'menu.offlineReady': 'Disponible hors ligne.', 'menu.offlineError': 'Échec du téléchargement.',
     'menu.offlineConfirm': 'Vous êtes hors connexion. Si vous désactivez le mode hors ligne, l’application ne s’ouvrira plus tant que vous ne serez pas reconnecté. Vos statistiques sont conservées. Désactiver quand même\u00a0?',
     'menu.install': 'Installer l’application', 'menu.installIos': 'Pour installer\u00a0: touchez Partager, puis «\u00a0Sur l’écran d’accueil\u00a0».',
   },
   de: {
-    'menu.open': 'Einstellungen', 'menu.theme': 'Design', 'menu.light': 'Hell', 'menu.dark': 'Dunkel',
+    'menu.open': 'Einstellungen', 'menu.version': 'Version {version}', 'menu.theme': 'Design', 'menu.light': 'Hell', 'menu.dark': 'Dunkel',
     'menu.offline': 'Offline-Modus', 'menu.offlineHint': 'Alle Spiele ohne Internet spielen. Benötigt etwa 14 MB.',
     'menu.offlineDownloading': 'Wird heruntergeladen… {done}/{total}', 'menu.offlineReady': 'Offline verfügbar.', 'menu.offlineError': 'Download fehlgeschlagen.',
     'menu.offlineConfirm': 'Sie sind offline. Wenn Sie den Offline-Modus ausschalten, lässt sich die App erst wieder öffnen, wenn Sie online sind. Ihre Statistiken bleiben erhalten. Trotzdem ausschalten?',
@@ -148,7 +149,8 @@ export function createMenu() {
       el('span', { class: 'pb-menu__label', id: themeId }, t('menu.theme')),
       el('div', { class: 'pb-seg' }, themeButtons)),
     offline ? offline.section : null,
-    install.section);
+    install.section,
+    el('p', { class: 'pb-menu__version' }, t('menu.version', { version: VERSION })));
 
   let open = false;
   let stopPwa = null;

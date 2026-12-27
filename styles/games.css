@@ -113,11 +113,12 @@ body[data-sport] .icon-tile, .chip[data-sport] .od-icon { color: var(--sport-tin
 .brand { display: flex; align-items: center; gap: var(--pb-s3); text-decoration: none; }
 .brand__mark { --tile: 40px; --od-icon-size: 20px; background: var(--pb-accent); color: var(--pb-on-accent) !important; box-shadow: var(--pb-raise-sm); }
 .brand__name { font-family: var(--pb-font-display); font-weight: 800; font-size: var(--pb-fs-lg); }
-/* settings menu (gear in the top bar): the popover is Pebble's pb-menu; these rules only add the offline status line */
+/* settings menu (gear in the top bar): the popover is Pebble's pb-menu; these rules only add the offline status line and the version */
 .pb-menu__status { display: flex; flex-wrap: wrap; align-items: center; gap: var(--pb-s2) var(--pb-s3); font-size: var(--pb-fs-sm); color: var(--pb-mute); }
 .pb-menu__status-text { flex: 1 1 10rem; min-width: 0; overflow-wrap: anywhere; font-weight: 600; }
 .pb-menu__status .pb-btn { flex: none; }
 .pb-menu .hint { font-size: var(--pb-fs-sm); }
+.pb-menu__version { text-align: center; font-size: var(--pb-fs-xs); color: var(--pb-mute); }
 /* the switch stays next to its label, also on phones */
 .pb-menu .pb-setting { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: var(--pb-s3); padding: 0; }
 .pb-menu .pb-setting__control { width: auto; }
