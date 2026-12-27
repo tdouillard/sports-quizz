@@ -5,7 +5,7 @@ import { paintIcons } from '../icons.js';
 import { t, tx, getLang, applyI18n } from '../engine/i18n.js';
 import { rngFor, todayKey, weekKey, dayNumber } from '../engine/seed.js';
 import { recordDaily, markPlayedToday, getStats, getPref, setPref } from '../engine/storage.js';
-import { SPORTS, gameById } from '../registry.js';
+import { SPORTS, ALL_SPORTS, gameById, isAllSports } from '../registry.js';
 import { showResult } from './result.js';
 import { showNotice, hideNotice } from './notice.js';
 import { watchDay } from './day-watch.js';
@@ -31,16 +31,18 @@ export function renderTopBar({ homeHref = './', title } = {}) {
     el('div', { class: 'top__tools' }, createMenu())));
 }
 
+/* An all-sports game always runs as sport 'all': it never reads or changes the player's preferred sport. */
 function readParams(game) {
   const q = new URLSearchParams(location.search);
+  const mode = q.get('mode') === 'practice' ? 'practice' : 'daily';
+  if (isAllSports(game)) return { sport: ALL_SPORTS, mode, seed: q.get('seed') };
   let sport = q.get('sport') || getPref('sport', null);
   if (!game.sports.includes(sport)) sport = game.sports[0];
-  const mode = q.get('mode') === 'practice' ? 'practice' : 'daily';
   return { sport, mode, seed: q.get('seed') };
 }
 function writeParams({ sport, mode, seed }) {
   const q = new URLSearchParams();
-  q.set('sport', sport);
+  if (sport !== ALL_SPORTS) q.set('sport', sport);
   const data = new URLSearchParams(location.search).get('data');
   if (data) q.set('data', data);
   if (mode === 'practice') { q.set('mode', 'practice'); if (seed) q.set('seed', seed); }
@@ -50,6 +52,7 @@ function writeParams({ sport, mode, seed }) {
 /**
  * Boots a game page. spec: { id, render(ctx) } where render may be async and may return a cleanup function.
  * ctx = { root, sport, mode, dateKey, puzzleNo, rng, seed, finish(result), newPractice(), setStatus(text) }.
+ * ctx.sport is 'all' for an all-sports game (no sport chips, no sport in the URL).
  */
 export function bootGame(spec) {
   const game = gameById(spec.id);
@@ -72,7 +75,7 @@ export function bootGame(spec) {
   let stopDayWatch = null; // daily only: tells the player when the UTC day (or week) has changed under an open puzzle
 
   function renderHead() {
-    const sportChips = el('div', { class: 'chips', role: 'group', 'aria-label': t('sport') },
+    const sportChips = isAllSports(game) ? null : el('div', { class: 'chips', role: 'group', 'aria-label': t('sport') },
       SPORTS.filter((s) => game.sports.includes(s.id)).map((s) => {
         const b = el('button', { class: 'chip', type: 'button', 'aria-pressed': String(s.id === state.sport), 'data-sport': s.id },
           el('span', { 'data-icon': s.icon }), tx(s.name));

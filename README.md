@@ -20,10 +20,12 @@ No sign-in: stats and streaks stay in the browser.
 | ![Home](screenshots/home.png) | ![Mystery player](screenshots/mystery.png) | ![Cross grid](screenshots/cross-grid.png) |
 | Career map | Logic grid | Which one? |
 | ![Career map](screenshots/career-map.png) | ![Logic grid](screenshots/logic-grid.png) | ![Which one?](screenshots/league-pick.png) |
+| Photo memory | | |
+| ![Photo memory](screenshots/photo-memory.png) | | |
 
 ## Features
 
-- 8 games, each playable for the 4 sports:
+- 9 games: 8 playable for each of the 4 sports, and Photo memory for all sports (one card below the sport games):
 
   | Game | How you find the player or team |
   |---|---|
@@ -36,10 +38,13 @@ No sign-in: stats and streaks stay in the browser.
   | Higher or lower | Who has more titles, medals, Worlds appearances… |
   | Connections | 16 names, 4 hidden groups |
 
+  Photo memory is not tied to a sport: memorise the order of pictures (60 seconds), then rebuild it (90 seconds).
+  Twenty rounds, one mistake ends the run.
+
 - Daily mode (same puzzle for everyone today) and unlimited practice mode.
 - English, French and German; light and dark themes (settings menu, shared with the Hub and its apps).
 - Installable as an app, with an **offline mode**: every game works without internet. It turns on when you install the app,
-  and can be switched on or off in the settings menu (about 14 MB on the device).
+  and can be switched on or off in the settings menu (about 14 MB on the device, plus about 4 MB of Photo memory pictures).
 - Static site (HTML, CSS, ES modules): no build step, no framework, no runtime dependency, served by GitHub Pages
   in the Hub's style (Pebble).
 
@@ -96,9 +101,10 @@ The datasets in `data/` are built by `scripts/data/<sport>/` (network downloads,
 ## Data
 
 Built from open sources and committed in `data/`: Wikidata (CC0), Wikipedia (CC BY-SA), Leaguepedia (CC BY-SA 3.0),
-Riot Data Dragon (champion names). Derived data from Wikipedia and Leaguepedia stays under CC BY-SA. No club crests,
-league logos or player photos (trademarks): teams are shown as colour monograms, countries with flags from
-[flag-icons](https://github.com/lipis/flag-icons) (MIT, `vendor/flags/`). Maps: Natural Earth (public domain).
+Riot Data Dragon (champion names). Derived data from Wikipedia and Leaguepedia stays under CC BY-SA. No club crests or
+league logos anywhere (trademarks): teams are shown as colour monograms, countries with flags from
+[flag-icons](https://github.com/lipis/flag-icons) (MIT, `vendor/flags/`). Photo memory uses only public domain or CC0
+pictures from Wikimedia Commons, with their author and licence credited in the game. Maps: Natural Earth (public domain).
 Not affiliated with any league, club, the IOC or Riot Games.
 
 ## Project structure

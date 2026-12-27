@@ -267,6 +267,29 @@ function logicGridArt() {
   return el('div', { class: 'art-lg' }, cells);
 }
 
+/* Photo memory (all sports): a row of numbered picture tiles, generic shapes only, and one blank tile with "?". */
+const PM_PICTURES = [
+  /* stadium outline */
+  [['ellipse', { cx: 20, cy: 20, rx: 16, ry: 10 }], ['ellipse', { cx: 20, cy: 20, rx: 8, ry: 4.5 }]],
+  /* ball */
+  [['circle', { cx: 20, cy: 20, r: 13 }], ['path', { d: 'M20 13l4.5 3.3-1.7 5.2h-5.6l-1.7-5.2z' }], ['path', { d: 'M20 7v6M27 16l-6 1.3M24.5 31l-4.5-4.5M15.5 31l4.5-4.5M13 16l6 1.3' }]],
+  /* medal */
+  [['path', { d: 'M13 4h14l-4 10h-6z' }], ['circle', { cx: 20, cy: 25, r: 8 }], ['path', { d: 'M20 21.5l1.2 2.4 2.6.4-1.9 1.8.5 2.6-2.4-1.3-2.4 1.3.5-2.6-1.9-1.8 2.6-.4z' }]],
+  /* mountain */
+  [['path', { d: 'M3 34L15 12l7 12 4-6 11 16z' }], ['path', { d: 'M15 12l-2.5 4 2.5-1 2.5 1z' }]],
+];
+
+function photoMemoryArt() {
+  const tiles = PM_PICTURES.map((shapes, i) => el('span', { class: 'art-pm-tile' },
+    el('b', { class: 'art-pm-n' }, String(i + 1)),
+    svgNode('svg', { class: 'art-pm-svg', viewBox: '0 0 40 40', 'aria-hidden': 'true' },
+      ...shapes.map(([tag, attrs]) => svgNode(tag, attrs)))));
+  const blank = el('span', { class: 'art-pm-tile art-pm-tile--blank' },
+    el('b', { class: 'art-pm-n' }, String(PM_PICTURES.length + 1)),
+    el('span', { class: 'art-pm-q' }, '?'));
+  return el('div', { class: 'art-mini art-pm' }, tiles, blank);
+}
+
 /* ---------- public API ---------- */
 
 const BUILDERS = {
@@ -278,12 +301,16 @@ const BUILDERS = {
   'league-pick': leaguePickArt,
   'higher-lower': higherLowerArt,
   'logic-grid': logicGridArt,
+  'photo-memory': photoMemoryArt,
 };
 
-/** The mini preview for a game in a sport. Unknown game or sport: an empty div. logic-grid needs no sport vocabulary. */
+/* Games whose preview needs no sport vocabulary: the same art for every sport, all-sports games included. */
+const SPORT_FREE = new Set(['logic-grid', 'photo-memory']);
+
+/** The mini preview for a game in a sport. Unknown game or sport: an empty div. Sport-free games ignore the sport. */
 export function gameArt(gameId, sportId) {
   if (!Object.hasOwn(BUILDERS, gameId)) return el('div');
-  if (gameId === 'logic-grid') return logicGridArt();
+  if (SPORT_FREE.has(gameId)) return BUILDERS[gameId]();
   if (!Object.hasOwn(SPORTS, sportId)) return el('div');
   return BUILDERS[gameId](SPORTS[sportId]);
 }

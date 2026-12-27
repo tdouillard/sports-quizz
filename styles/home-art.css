@@ -14,6 +14,9 @@
 [data-theme="dark"] [data-sport="football"], [data-theme="dark"][data-sport="football"] { --sport-tint2: #e2e8f0; }
 [data-theme="dark"] [data-sport="olympics"], [data-theme="dark"][data-sport="olympics"] { --sport-tint2: #7fb0ff; }
 [data-theme="dark"] [data-sport="lol"],      [data-theme="dark"][data-sport="lol"]      { --sport-tint2: #d8b4fe; }
+/* all-sports games (Photo memory): neutral, no sport colour. games.css has no tint for "all", so it is set here
+   (this file loads on every page). The tint follows the theme accent. */
+[data-sport="all"] { --sport-tint: var(--pb-accent); --sport-floor: #7d8aa3; --sport-tint2: var(--pb-accent); }
 
 /* ---------- surface patterns (court boards, pitch stripes, podium gold, rift grid) ---------- */
 .surface { position: relative; overflow: hidden; isolation: isolate; }
@@ -36,6 +39,10 @@
     repeating-linear-gradient(-45deg, color-mix(in srgb, var(--sport-tint) 10%, transparent) 0 1px, transparent 1px 18px),
     radial-gradient(circle at 50% 120%, color-mix(in srgb, var(--sport-tint2) 28%, transparent), transparent 60%),
     color-mix(in srgb, var(--sport-floor) 22%, var(--pb-bg)); }
+[data-sport="all"] .surface::before, .surface[data-sport="all"]::before {
+  background: repeating-linear-gradient(135deg,
+    color-mix(in srgb, var(--sport-floor) 16%, var(--pb-bg)) 0 14px,
+    color-mix(in srgb, var(--sport-floor) 8%, var(--pb-bg)) 14px 28px); }
 
 /* ---------- sport line art ---------- */
 .decor { position: absolute; inset: 0; width: 100%; height: 100%; z-index: -1; fill: none;
@@ -139,6 +146,16 @@
 .art-lg-turn[data-turn="right"] { transform: rotate(-90deg); }
 .art-lg-turn[data-turn="left"] { transform: rotate(90deg); }
 
+/* ---------- photo memory: numbered picture tiles, one blank ---------- */
+.art-pm { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 4px; width: 100%; max-width: 300px; }
+.art-pm-tile { position: relative; aspect-ratio: 1; min-width: 0; border-radius: 8px; background: var(--pb-bg);
+  box-shadow: var(--pb-raise-xs); display: grid; place-items: center; }
+.art-pm-svg { width: 74%; height: 74%; fill: none; stroke: var(--sport-tint, var(--pb-accent)); stroke-width: 2;
+  stroke-linejoin: round; stroke-linecap: round; }
+.art-pm-n { position: absolute; top: 2px; left: 4px; font-size: 9px; line-height: 1; color: var(--pb-mute); }
+.art-pm-tile--blank { box-shadow: none; background: none; border: 1.5px dashed color-mix(in srgb, var(--pb-text) 35%, transparent); }
+.art-pm-q { font-size: 18px; line-height: 1; color: var(--pb-mute); }
+
 /* ---------- mobile: previews fit a ~150px card ---------- */
 @media (max-width: 720px) {
   .art-mini { font-size: 10px; }
@@ -183,6 +200,10 @@
   .art-lg { grid-template-columns: repeat(5, 22px); grid-auto-rows: 22px; gap: 3px; }
   .art-lg .art-sq { font-size: 11px; }
   .art-lg .art-ic { --art-ic: 13px; }
+
+  .art-pm { gap: 3px; }
+  .art-pm-n { font-size: 8px; }
+  .art-pm-q { font-size: 14px; }
 }
 
 /* ---------- game pages: sport backdrop below the top bar, fading out above the board ---------- */

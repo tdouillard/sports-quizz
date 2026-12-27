@@ -7,8 +7,12 @@ export const SPORTS = [
   { id: 'lol', icon: 'gamepad', name: { en: 'LoL Esports', fr: 'LoL Esport', de: 'LoL E-Sport' } },
 ];
 
+/* Sport key of a game that belongs to no sport (sports: [ALL_SPORTS]). Its stats and progress use this key too. */
+export const ALL_SPORTS = 'all';
+
 /* cadence: 'daily' (new puzzle every UTC day; all games) or 'weekly' (supported by the shell, no game uses it now).
    Every game also has a practice mode.
+   sports: the sport ids the game is played for, or [ALL_SPORTS] for a game that belongs to no sport.
    mins: rough time to finish, shown on the home page. Order here is the order of the home page. */
 export const GAMES = [
   {
@@ -51,7 +55,17 @@ export const GAMES = [
     name: { en: 'Logic grid', fr: 'Grille logique', de: 'Logikgitter' },
     desc: { en: 'Follow the hints from cell to cell to find every team in the grid.', fr: 'Suivez les indices de case en case pour trouver toutes les équipes de la grille.', de: 'Folge den Hinweisen von Feld zu Feld und finde alle Teams im Gitter.' },
   },
+  {
+    id: 'photo-memory', icon: 'image', cadence: 'daily', mins: 10, sports: [ALL_SPORTS],
+    name: { en: 'Photo memory', fr: 'Mémoire photo', de: 'Foto-Gedächtnis' },
+    desc: { en: 'Memorise the order of the pictures, then rebuild it. One mistake ends the run.', fr: 'Retenez l’ordre des images, puis reconstituez-le. Une seule erreur met fin à la partie.', de: 'Merke dir die Reihenfolge der Bilder und stelle sie dann nach. Ein Fehler beendet das Spiel.' },
+  },
 ];
 
 export const gameById = (id) => GAMES.find((g) => g.id === id);
 export const sportById = (id) => SPORTS.find((s) => s.id === id);
+
+/** True for a game that belongs to no sport (no sport chips, no sport in its URL, its own home section). */
+export function isAllSports(game) {
+  return game.sports.length === 1 && game.sports[0] === ALL_SPORTS;
+}

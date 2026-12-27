@@ -6,6 +6,13 @@ in `package.json`; the app shows it at the bottom of the settings menu.
 
 Versions before 0.20.0 were numbered afterwards from the commit history: `package.json` said 0.1.0 until then.
 
+## 0.21.0 - 2026-12-27
+
+### Minor Changes
+
+- New game for all sports, Photo memory: memorise the order of the pictures, then put them back in order. 20 rounds, from
+  6 to 30 pictures, and one mistake ends the run.
+
 ## 0.20.0 - 2026-12-27
 
 ### Minor Changes

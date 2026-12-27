@@ -36,7 +36,8 @@ import { loadProgress, saveProgress } from '../../engine/storage.js';
 bootGame({
   id: 'mystery',
   async render(ctx) {
-    // ctx.root (empty <section>), ctx.sport ('nba'|'football'|'olympics'|'lol'), ctx.mode ('daily'|'practice'),
+    // ctx.root (empty <section>), ctx.sport ('nba'|'football'|'olympics'|'lol', or 'all' for an all-sports game),
+    // ctx.mode ('daily'|'practice'),
     // ctx.rng (seeded: same puzzle for everyone today in daily mode), ctx.dateKey ('2026-12-18' or '2026-W51'),
     // ctx.puzzleNo (for share texts), ctx.seed
     const data = await loadSport(ctx.sport);
@@ -56,6 +57,17 @@ bootGame({
 `ctx.finish` records stats (daily only) and opens the result dialog with share / new practice puzzle. The shell
 handles sport chips, the Daily/Practice switch, the header, errors and loading.
 
+## All-sports games
+A game that belongs to no sport declares `sports: ['all']` in `src/registry.js` (`isAllSports(game)` tells). The shell then:
+- runs it with `ctx.sport === 'all'`, and shows no sport chips;
+- never reads or changes the player's preferred sport (`dg.pref.sport`), and leaves `sport` out of the URL
+  (`play/<id>/` or `play/<id>/?mode=practice`);
+- keeps stats and progress under the sport key `all` (`dg.stats.<id>.all`, `dg.progress.<id>.all.<date>`).
+
+On the home page it is one card in its own section ("All sports"), below the sport's games, under every sport tab with
+the same status. It does not count in the sport tabs' rings or in the hero. Its preview (`gameArt`) ignores the sport.
+Its colour is the neutral `[data-sport="all"]` palette in `styles/home-art.css`.
+
 ## Rules
 - **CSP**: no inline `<style>`/`style=""`/inline scripts/`innerHTML` with user data. Dynamic values (colours,
   positions) → `setVars(node, { '--x': '12px' })` and use `var(--x)` in CSS.
@@ -69,7 +81,8 @@ handles sport chips, the Daily/Practice switch, the header, errors and loading.
   or text. Icons: `<span data-icon="name">` (painted after render; names in `src/icons.js`).
 - **i18n**: every UI string through `addStrings({ en, fr, de })` + `t()`; prefix your keys with the game id (`mystery.hint`).
 - **Mobile first**: works at 360 px wide, touch targets ≥ 44 px, keyboard usable, `aria-live` for feedback.
-- **No crests/logos/photos** (trademarks): teams are `teamBadge(team)` monograms; countries are `flag(code)` + name.
+- **No crests or logos anywhere** (trademarks): teams are `teamBadge(team)` monograms; countries are `flag(code)` + name.
+  **Photos only in Photo memory**, public domain or CC0 pictures from Wikimedia Commons, with the credit shown in the game.
 - **Determinism**: puzzle generation uses only `ctx.rng` (never `Math.random`) so the daily puzzle is the same for everyone.
 - **Daily answers** come from famous entries (`fame ≥ 70`, fall back to ≥ 50 if too few); practice may go lower.
 - All four sports must work; when a sport lacks a field, the adapter simply skips that attribute/criterion.

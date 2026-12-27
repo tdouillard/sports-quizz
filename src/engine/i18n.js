@@ -70,8 +70,8 @@ addStrings({
     theme: 'Switch theme', lang: 'Language', sport: 'Sport', mode: 'Mode', loading: 'Loading…',
     loadError: 'Could not load the data. Try again.', retry: 'Retry', solved: 'Solved',
     inProgress: 'In progress', failed: 'Failed', today: 'Today', practiceNote: 'Practice puzzles do not count in your stats.',
-    credits: 'Data: Wikidata (CC0), Leaguepedia (CC BY-SA), Riot Data Dragon. Not affiliated with any league or club.',
-    gamesLeft: 'games left today', allDone: 'All done!', minutes: '~{n} min', newGame: 'New',
+    credits: 'Data: Wikidata (CC0), Leaguepedia (CC BY-SA), Riot Data Dragon. Photos: Wikimedia Commons (public domain, CC0). Not affiliated with any league or club.',
+    gamesLeft: 'games left today', allDone: 'All done!', minutes: '~{n} min', newGame: 'New', allSports: 'All sports',
     moodNba: 'Tip-off', moodFootball: 'Kick-off', moodOlympics: 'On your marks', moodLol: 'Welcome to the Rift', playNext: 'Play next',
   },
   fr: {
@@ -85,8 +85,8 @@ addStrings({
     theme: 'Changer de thème', lang: 'Langue', sport: 'Sport', mode: 'Mode', loading: 'Chargement…',
     loadError: 'Impossible de charger les données. Réessayez.', retry: 'Réessayer', solved: 'Réussi',
     inProgress: 'En cours', failed: 'Raté', today: 'Aujourd’hui', practiceNote: 'Les parties d’entraînement ne comptent pas dans vos statistiques.',
-    credits: 'Données : Wikidata (CC0), Leaguepedia (CC BY-SA), Riot Data Dragon. Sans lien avec une ligue ou un club.',
-    gamesLeft: 'parties restantes aujourd’hui', allDone: 'Tout est fait !', minutes: '~{n} min', newGame: 'Nouveau',
+    credits: 'Données : Wikidata (CC0), Leaguepedia (CC BY-SA), Riot Data Dragon. Photos : Wikimedia Commons (domaine public, CC0). Sans lien avec une ligue ou un club.',
+    gamesLeft: 'parties restantes aujourd’hui', allDone: 'Tout est fait !', minutes: '~{n} min', newGame: 'Nouveau', allSports: 'Tous les sports',
     moodNba: 'Saut entre deux', moodFootball: 'Coup d’envoi', moodOlympics: 'À vos marques', moodLol: 'Bienvenue sur la Faille', playNext: 'Jouer ensuite',
   },
   de: {
@@ -100,8 +100,8 @@ addStrings({
     theme: 'Design wechseln', lang: 'Sprache', sport: 'Sport', mode: 'Modus', loading: 'Wird geladen…',
     loadError: 'Daten konnten nicht geladen werden.', retry: 'Erneut versuchen', solved: 'Gelöst',
     inProgress: 'Läuft', failed: 'Verloren', today: 'Heute', practiceNote: 'Trainingsrätsel zählen nicht für die Statistik.',
-    credits: 'Daten: Wikidata (CC0), Leaguepedia (CC BY-SA), Riot Data Dragon. Keine Verbindung zu Ligen oder Vereinen.',
-    gamesLeft: 'Spiele heute übrig', allDone: 'Alles geschafft!', minutes: '~{n} Min.', newGame: 'Neu',
+    credits: 'Daten: Wikidata (CC0), Leaguepedia (CC BY-SA), Riot Data Dragon. Fotos: Wikimedia Commons (Public Domain, CC0). Keine Verbindung zu Ligen oder Vereinen.',
+    gamesLeft: 'Spiele heute übrig', allDone: 'Alles geschafft!', minutes: '~{n} Min.', newGame: 'Neu', allSports: 'Alle Sportarten',
     moodNba: 'Sprungball', moodFootball: 'Anstoß', moodOlympics: 'Auf die Plätze', moodLol: 'Willkommen auf der Rift', playNext: 'Als Nächstes spielen',
   },
 });

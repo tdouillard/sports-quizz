@@ -59,6 +59,10 @@
     {
       "name": "Logic grid",
       "url": "/play/logic-grid/"
+    },
+    {
+      "name": "Photo memory",
+      "url": "/play/photo-memory/"
     }
   ]
 }

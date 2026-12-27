@@ -1,11 +1,12 @@
 /* Home: illustrated sport tabs (each with a progress ring), a hero with today's count and the next game,
-   and one card per game for the selected sport. Art: src/home/art.js. Styles: styles/home.css + home-art.css. */
+   one card per game for the selected sport, and the all-sports games in their own section below.
+   Art: src/home/art.js. Styles: styles/home.css + home-art.css. */
 
 import { paintIcons } from './icons.js';
 import { t, tx, getLang } from './engine/i18n.js';
 import { todayKey, weekKey, dayNumber, msToNextDay } from './engine/seed.js';
 import { getStats, loadProgress, getGlobalStreak, getPref, setPref } from './engine/storage.js';
-import { SPORTS, GAMES } from './registry.js';
+import { SPORTS, GAMES, ALL_SPORTS, isAllSports } from './registry.js';
 import { renderTopBar } from './ui/shell.js';
 import { el, setVars } from './ui/dom.js';
 import { gameArt, sportDecor } from './home/art.js';
@@ -31,9 +32,14 @@ function statusOf(game, sp) {
   return { s: 'new', score: null };
 }
 
-/** One row per game that has this sport: { game, s, score }. */
+/** One row per game that has this sport: { game, s, score }. All-sports games never match a sport id. */
 function rowsFor(sp) {
   return GAMES.filter((g) => g.sports.includes(sp)).map((game) => ({ game, ...statusOf(game, sp) }));
+}
+
+/** One row per all-sports game (stats key 'all'). Kept apart from rowsFor(): the rings and the hero never count them. */
+function allSportsRows() {
+  return GAMES.filter(isAllSports).map((game) => ({ game, ...statusOf(game, ALL_SPORTS) }));
 }
 
 /** Plain text of a status, used in the stamp and in the card's accessible name. */
@@ -49,20 +55,21 @@ function stamp(row) {
   return el('span', { class: `stamp stamp--${row.s}` }, el('span', { 'data-icon': row.s === 'won' ? 'check' : 'x' }), statusText(row));
 }
 
-function gameCard(row, i) {
+/** One game card for sport `sp` (the selected sport, or ALL_SPORTS for an all-sports game, which has no sport parameter). */
+function gameCard(row, i, sp = sport) {
   const { game, s } = row;
   const name = tx(game.name);
   const finished = FINISHED.includes(s);
   const weekly = game.cadence === 'weekly';
-  const art = el('div', { class: 'g__art surface', 'data-sport': sport },
-    gameArt(game.id, sport),
+  const art = el('div', { class: 'g__art surface', 'data-sport': sp },
+    gameArt(game.id, sp),
     stamp(row),
     finished ? el('span', { class: 'big-check', 'data-icon': s === 'won' ? 'check' : 'x' }) : null);
   const card = el('a', {
     class: weekly ? 'g g--wide' : 'g',
-    href: `play/${game.id}/?sport=${sport}`,
+    href: sp === ALL_SPORTS ? `play/${game.id}/` : `play/${game.id}/?sport=${sp}`,
     'data-s': s,
-    'data-sport': sport,
+    'data-sport': sp,
     title: tx(game.desc),
     'aria-label': `${name}: ${statusText(row)}`,
   },
@@ -125,6 +132,16 @@ function hero(rows) {
   return node;
 }
 
+/** The all-sports games: their own section under the sport's games, the same under every sport tab. */
+function allSportsSection() {
+  const rows = allSportsRows();
+  if (!rows.length) return null;
+  return el('section', { class: 'all-games', 'aria-labelledby': 'all-games-title' },
+    el('h2', { class: 'all-games__title', id: 'all-games-title' }, t('allSports')),
+    el('div', { class: rows.length === 1 ? 'games games--solo' : 'games' },
+      rows.map((row, i) => gameCard(row, i, ALL_SPORTS))));
+}
+
 function choose(id, { focus = false } = {}) {
   if (id === sport) return;
   sport = id;
@@ -161,7 +178,8 @@ function render({ focusTab = false } = {}) {
     el('h1', { class: 'sr-only' }, t('today')),
     tabs,
     hero(rows),
-    el('section', { class: 'games' }, rows.map((row, i) => gameCard(row, i))));
+    el('section', { class: 'games' }, rows.map((row, i) => gameCard(row, i))),
+    allSportsSection());
 
   document.body.replaceChildren(renderTopBar({ homeHref: './' }), page, el('footer', { class: 'foot' }, t('credits')),
     ...document.querySelectorAll('.app-notice'));

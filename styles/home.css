@@ -135,6 +135,13 @@
   }
 }
 
+/* ===== all-sports games: their own section under the sport's games ===== */
+.all-games { display: grid; gap: var(--pb-s4); }
+.all-games__title { font-family: var(--pb-font-display); font-weight: 800; font-size: var(--pb-fs-lg); line-height: 1.2; }
+/* one card alone on its row: full width on phones, a fixed width (never stretched over 4 columns) on wider screens */
+.games--solo { grid-template-columns: minmax(0, 1fr); }
+@media (min-width: 721px) { .games--solo { grid-template-columns: minmax(0, 300px); justify-content: start; } }
+
 /* ===== phones ===== */
 @media (max-width: 720px) {
   .home { padding: var(--pb-s4) var(--pb-s4) 96px; gap: var(--pb-s4); }
