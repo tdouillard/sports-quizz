@@ -118,6 +118,33 @@ Years are **season end years** for leagues that span two years (2015–16 → 20
 - At least 6 lists per sport. Every row must come from a source checked at build time (Wikipedia/Wikidata), never from memory.
 - Seasons up to the latest finished one (today is December 2026).
 
+## Photos (Photo memory)
+`data/photos/` is not a sport: it is the picture set of the all-sports game Photo memory (`sports: ['all']`).
+
+- `data/photos/index.json`: minified JSON array of **Photo**. At least **58** photos (error below), a warning under **150**.
+- `data/photos/img/<id>.webp`: one image per photo, **400 × 400** square WebP, **at most 80 KB** each and **9 MB** in total.
+  The file name is the id. No image may be left without an entry (orphan).
+- **Only public domain or CC0 pictures** from Wikimedia Commons. Nothing else: CC BY, CC BY-SA, NC, ND and other licences
+  are rejected. Raw downloads go to `scripts/data/photos/.cache/` (git-ignored), never to `data/`.
+
+```jsonc
+{
+  "id": "camp-nou",                 // slug [a-z0-9-]+, unique, = image file name
+  "cat": "venue",                   // venue | athlete | action | equipment | place
+  "name": { "en": "Camp Nou", "fr": "Camp Nou", "de": "Camp Nou" },
+  "credit": {                       // plain text, no HTML
+    "author": "Jane Doe",           // non-empty; "Unknown" when the author is not known
+    "licence": "CC0",               // Public domain | Public Domain Mark | PD-… | CC0 (a version suffix is allowed, e.g. "CC0 1.0")
+    "licenceUrl": "https://creativecommons.org/publicdomain/zero/1.0/",  // https URL, or null (public domain)
+    "source": "https://commons.wikimedia.org/wiki/File:..."              // must start with https://commons.wikimedia.org/
+  }
+}
+```
+Validate with `npm run check:data` (it checks the fields, the licence, the images, the sizes and the counts; the image
+checks and counts apply to `data/photos/` only, not to fixtures). The game shows each photo's author and licence in its
+credits.
+
 ## Fixtures
 `tests/fixtures/<sport>/` holds tiny hand-made files in this format for unit tests and for running pages before the
-real data exists: open any page with `?data=fixtures`.
+real data exists: open any page with `?data=fixtures`. `tests/fixtures/photos/index.json` has the same shape for the
+photos, without images (the same licence rule applies).

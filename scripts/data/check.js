@@ -1,6 +1,6 @@
-/* Validates data/<sport>/ (or another root: node scripts/data/check.js tests/fixtures) against docs/DATA.md.
-   Exit code 1 on any error. Usage: npm run check:data [-- <root>] [-- --sport nba] */
-import { readFileSync, existsSync, statSync } from 'node:fs';
+/* Validates data/<sport>/ and data/photos/ (or another root: node scripts/data/check.js tests/fixtures) against docs/DATA.md.
+   Exit code 1 on any error. Usage: npm run check:data [-- <root>] [-- --sport nba]  (--sport skips the photos) */
+import { readFileSync, existsSync, statSync, readdirSync } from 'node:fs';
 import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -105,10 +105,80 @@ function checkSport(sport) {
   console.log(`[${sport}] ${teams.length} teams, ${players.length} players (${famous} famous), ${lists?.length ?? 0} lists${editions ? `, ${editions.length} editions` : ''}`);
 }
 
+/* Photo memory: data/photos/index.json and data/photos/img/<id>.webp (docs/DATA.md, "Photos").
+   Only public domain or CC0 pictures are allowed: any other licence (CC BY, CC BY-SA, NC, ND…) is an error.
+   The image files, the count and the size limits apply to the real data folder only: fixtures have a few entries and no images. */
+const PHOTO_CATS = ['venue', 'athlete', 'action', 'equipment', 'place'];
+const PHOTO_LANGS = ['en', 'fr', 'de'];
+const PHOTO_LICENCE = /^(Public domain|Public Domain Mark( [\d.]+)?|PD(-[\w.-]+)?|CC0( [\d.]+)?)$/;
+const PHOTO_MIN = 58, PHOTO_WARN = 150;
+const PHOTO_FILE_MAX = 80 * 1024, PHOTO_TOTAL_MAX = 9 * 1024 * 1024;
+
+function checkPhotos(real) {
+  const tag = 'photos';
+  const dir = join(base, 'photos');
+  const file = join(dir, 'index.json');
+  let photos;
+  try { photos = JSON.parse(readFileSync(file, 'utf8')); } catch (e) { err(tag, `index.json: ${e.message}`); return; }
+  if (!Array.isArray(photos)) { err(tag, 'index.json must be an array'); return; }
+
+  const ids = new Set();
+  for (const ph of photos) {
+    if (!ph || typeof ph !== 'object') { err(tag, `entry ${JSON.stringify(ph)} is not an object`); continue; }
+    const where = `photo ${ph.id ?? JSON.stringify(ph).slice(0, 60)}`;
+    if (typeof ph.id !== 'string' || !/^[a-z0-9-]+$/.test(ph.id)) err(tag, `${where}: id must be a slug [a-z0-9-]+`);
+    else if (ids.has(ph.id)) err(tag, `${where}: duplicate id`);
+    else ids.add(ph.id);
+    if (!PHOTO_CATS.includes(ph.cat)) err(tag, `${where}: cat "${ph.cat}" not in ${PHOTO_CATS.join(', ')}`);
+    for (const lang of PHOTO_LANGS) {
+      if (typeof ph.name?.[lang] !== 'string' || !ph.name[lang].trim()) err(tag, `${where}: name.${lang} missing`);
+    }
+    const c = ph.credit;
+    if (!c || typeof c !== 'object') { err(tag, `${where}: credit missing`); continue; }
+    if (typeof c.author !== 'string' || !c.author.trim() || /[<>]/.test(c.author)) err(tag, `${where}: credit.author must be plain text (may be "Unknown")`);
+    if (typeof c.licence !== 'string' || !PHOTO_LICENCE.test(c.licence)) {
+      err(tag, `${where}: licence "${c.licence}" not allowed: only Public domain, PD-*, Public Domain Mark or CC0`);
+    }
+    if (!(c.licenceUrl === null || (typeof c.licenceUrl === 'string' && c.licenceUrl.startsWith('https://')))) {
+      err(tag, `${where}: credit.licenceUrl must be null or an https URL`);
+    }
+    if (typeof c.source !== 'string' || !c.source.startsWith('https://commons.wikimedia.org/')) {
+      err(tag, `${where}: credit.source must start with https://commons.wikimedia.org/`);
+    }
+  }
+
+  if (real) {
+    if (photos.length < PHOTO_MIN) err(tag, `only ${photos.length} photos (at least ${PHOTO_MIN} needed)`);
+    else if (photos.length < PHOTO_WARN) warn(tag, `only ${photos.length} photos (want ≥ ${PHOTO_WARN})`);
+
+    const img = join(dir, 'img');
+    if (!existsSync(img)) { err(tag, 'img/ folder missing'); return; }
+    let total = 0;
+    for (const id of ids) {
+      const f = join(img, `${id}.webp`);
+      if (!existsSync(f)) { err(tag, `${id}: img/${id}.webp missing`); continue; }
+      const size = statSync(f).size;
+      total += size;
+      if (size > PHOTO_FILE_MAX) err(tag, `img/${id}.webp is ${(size / 1024).toFixed(0)} KB (limit 80 KB)`);
+      const head = readFileSync(f).subarray(0, 12);
+      if (head.length < 12 || head.toString('ascii', 0, 4) !== 'RIFF' || head.toString('ascii', 8, 12) !== 'WEBP') {
+        err(tag, `img/${id}.webp is not a WebP file`);
+      }
+    }
+    for (const f of readdirSync(img)) {
+      if (!f.endsWith('.webp') || !ids.has(f.slice(0, -5))) err(tag, `img/${f} has no entry in index.json`);
+    }
+    if (total > PHOTO_TOTAL_MAX) err(tag, `img/ is ${(total / 1e6).toFixed(1)} MB in total (limit 9 MB)`);
+  }
+  console.log(`[${tag}] ${photos.length} photos`);
+}
+
+const real = base === join(ROOT, 'data');
 for (const s of SPORTS) {
   if (only && s !== only) continue;
   if (!existsSync(join(base, s))) { console.log(`[${s}] no data yet`); continue; }
   checkSport(s);
 }
+if (!only && existsSync(join(base, 'photos'))) checkPhotos(real);
 console.log(errors ? `\n${errors} error(s), ${warnings} warning(s)` : `\nOK (${warnings} warning(s))`);
 process.exit(errors ? 1 : 0);
