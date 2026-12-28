@@ -12,6 +12,7 @@ import { paintIcons } from '../../icons.js';
 import {
   MAX_ROUND, MEMORISE_MS, RECALL_MS, makeRun, checkOrder, isWon, isPerfect, resumePhase, sanitizeSaved, shareText,
 } from './logic.js';
+import { pauseWithPanel } from '../../ui/panel-pause.js';
 
 const GAME = 'photo-memory';
 const TICK_MS = 200;
@@ -164,6 +165,7 @@ bootGame({
     let selected = null; // recall: the empty position the player picked, or null
     let session = 0;     // bumped on every screen change: late async results are ignored
     let timer = null;
+    let heldAt = null;   // when the "What's new" panel stopped the clock
     let clockNode = null;
     let keyNav = null;
     let creditsDlg = null;
@@ -171,6 +173,8 @@ bootGame({
     const stage = el('div', { class: 'pm-stage' });
     const live = el('p', { class: 'sr-only', 'aria-live': 'polite' });
     ctx.root.replaceChildren(el('div', { class: 'pm' }, stage, live));
+
+    const pause = pauseWithPanel({ root: ctx.root, onPause, onResume });
 
     const round = () => run[cleared];
     const furthest = () => {
@@ -201,12 +205,27 @@ bootGame({
       stopClock();
       deadline = end;
       announced.clear();
+      if (pause.active()) { heldAt = Date.now(); return; }
+      timer = setInterval(tick, TICK_MS);
+      tick();
+    }
+    function onPause() {
+      if (timer === null) return;
+      stopClock();
+      heldAt = Date.now();
+    }
+    function onResume() {
+      if (heldAt === null) return;
+      deadline += Date.now() - heldAt;
+      heldAt = null;
+      persist(); // a reload reads the saved deadline
       timer = setInterval(tick, TICK_MS);
       tick();
     }
     function stopClock() {
       clearInterval(timer);
       timer = null;
+      heldAt = null;
     }
     function tick() {
       if (!clockNode) return;
@@ -625,6 +644,7 @@ bootGame({
 
     return () => {
       session += 1; // late preloads do nothing
+      pause.stop();
       stopClock();
       window.removeEventListener('keydown', onKey);
       creditsDlg?.remove();

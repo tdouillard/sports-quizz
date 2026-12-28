@@ -1,6 +1,6 @@
 {
   "name": "daily-games",
-  "version": "0.22.0",
+  "version": "0.22.1",
   "private": true,
   "type": "module",
   "description": "Daily sports and esports quiz mini-games (NBA, football, Olympics, LoL). Static site, GitHub Pages, Pebble style.",

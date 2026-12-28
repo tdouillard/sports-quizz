@@ -227,3 +227,6 @@ dialog:not([open]) { display: none !important; }
   .page { padding: var(--pb-s5) var(--pb-s4) var(--pb-s7); }
   .panel { padding: var(--pb-s4); }
 }
+
+/* A timed game under the "What's new" panel: its clock is stopped, so the board cannot be studied (src/ui/panel-pause.js) */
+.is-paused { visibility: hidden; }

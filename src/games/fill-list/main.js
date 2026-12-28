@@ -12,6 +12,7 @@ import { createSearch } from '../../ui/search.js';
 import { countryName } from '../../ui/badge.js';
 import { SPORTS } from '../../registry.js';
 import { pickList, newGame, tryAnswer, isWon, shareText, formatTime, formatClock, suggestionPool, doneSuggestionIds } from './logic.js';
+import { pauseWithPanel } from '../../ui/panel-pause.js';
 
 const ID = 'fill-list';
 const TICK_MS = 250;
@@ -128,7 +129,7 @@ function play({ list, saved, ctx, slot, sportLabel, data }) {
   };
   syncExclude();
 
-  // Clock: wall-clock based, never paused. A saved clock keeps running while the page was closed.
+  // Clock: wall-clock based, paused only while the "What's new" panel is open. A saved clock keeps running while the page was closed.
   let started = !!saved?.started;
   let over = !!saved?.done;
   let left = limit; // seconds left; frozen once the game is over
@@ -141,10 +142,11 @@ function play({ list, saved, ctx, slot, sportLabel, data }) {
     deadline = Date.now() + left * 1000;
   }
   let timer = null;
+  let heldAt = null; // when the panel stopped the clock
   const remainingNow = () => {
     if (over) return left;
     if (!started) return limit;
-    return Math.max(0, (deadline - Date.now()) / 1000);
+    return Math.max(0, (deadline - (heldAt ?? Date.now())) / 1000);
   };
 
   // ----- DOM -----
@@ -254,6 +256,21 @@ function play({ list, saved, ctx, slot, sportLabel, data }) {
     if (remainingNow() <= 0) { end(); return; }
     paintClock();
   };
+  const onPause = () => {
+    if (!started || over) return;
+    clearInterval(timer);
+    timer = null;
+    heldAt = Date.now();
+  };
+  const onResume = () => {
+    if (heldAt === null) return;
+    deadline += Date.now() - heldAt;
+    heldAt = null;
+    timer = setInterval(tick, TICK_MS);
+    persist(); // the saved clock runs from its last save: without this, a reload would count the pause
+    tick();
+  };
+  const pause = pauseWithPanel({ root: ctx.root, onPause, onResume });
   const startClock = () => {
     started = true;
     deadline = Date.now() + limit * 1000;
@@ -294,10 +311,11 @@ function play({ list, saved, ctx, slot, sportLabel, data }) {
     ctx.showFinished(makeResult());
   } else if (started) {
     timer = setInterval(tick, TICK_MS);
-    if (remainingNow() <= 0) end();
+    if (pause.active()) onPause();
+    else if (remainingNow() <= 0) end();
   }
 
-  return () => { clearInterval(timer); timer = null; };
+  return () => { pause.stop(); clearInterval(timer); timer = null; };
 }
 
 /** Rows split over BOARD_PARTS tables (each with its own header row). Fills `answerNodes[rowIndex]`. */

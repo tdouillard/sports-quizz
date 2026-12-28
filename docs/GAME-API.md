@@ -57,6 +57,9 @@ bootGame({
 `ctx.finish` records stats (daily only) and opens the result dialog with share / new practice puzzle. The shell
 handles sport chips, the Daily/Practice switch, the header, errors and loading.
 
+A game with a clock stops it while the "What's new" panel is open: `pauseWithPanel({ root: ctx.root, onPause, onResume })`
+from `src/ui/panel-pause.js`, and `stop()` in the cleanup. It also hides the board, so a pause gives no time to study it.
+
 ## All-sports games
 A game that belongs to no sport declares `sports: ['all']` in `src/registry.js` (`isAllSports(game)` tells). The shell then:
 - runs it with `ctx.sport === 'all'`, and shows no sport chips;

@@ -15,6 +15,7 @@ import {
   createState, restoreState, guess, revealCell, giveUp, markWon, isSolved,
   rankedSeconds, fmtTime, shareText, tickDelta,
 } from './logic.js';
+import { pauseWithPanel } from '../../ui/panel-pause.js';
 
 addStrings({
   en: {
@@ -206,36 +207,41 @@ bootGame({
     paintTimer();
     if (finished) ctx.showFinished(makeResult(state.status === 'won'));
 
-    // timer: counts from the first guess, only while the page is visible (a phone asleep adds nothing); saved every ~10 s
-    const visible = () => document.visibilityState !== 'hidden';
-    const accrue = (now, wasVisible) => {
-      state = { ...state, elapsed: state.elapsed + tickDelta({ now, last, visible: wasVisible }) };
+    // timer: counts from the first guess, only while the page is visible (a phone asleep adds nothing) and the "What's new"
+    // panel is closed; saved every ~10 s
+    const pause = pauseWithPanel({ root: ctx.root, onPause: () => onRunning(), onResume: () => onRunning() });
+    const running = () => document.visibilityState !== 'hidden' && !pause.active();
+    let counting = running();
+    const accrue = (now, visible) => {
+      state = { ...state, elapsed: state.elapsed + tickDelta({ now, last, visible }) };
     };
     const timerId = setInterval(() => {
       const now = Date.now();
       if (!finished && state.started) {
-        accrue(now, visible());
+        accrue(now, counting);
         paintTimer();
         if (++persistTicks % 10 === 0) persist();
       }
       last = now;
     }, 1000);
-    // hidden: count the time up to now, save; visible again: the clock restarts from now
-    const onVisibility = () => {
+    // stops: count the time up to now, save; runs again: the clock restarts from now
+    const onRunning = () => {
+      if (running() === counting) return;
       const now = Date.now();
-      if (visible()) { last = now; return; }
-      if (!finished && state.started) {
-        accrue(now, true); // the page was visible up to this moment
+      if (counting && !finished && state.started) {
+        accrue(now, true);
         paintTimer();
         persist();
       }
+      counting = !counting;
       last = now;
     };
-    document.addEventListener('visibilitychange', onVisibility);
+    document.addEventListener('visibilitychange', onRunning);
 
     return () => {
+      pause.stop();
       clearInterval(timerId);
-      document.removeEventListener('visibilitychange', onVisibility);
+      document.removeEventListener('visibilitychange', onRunning);
       view.destroy();
     };
   },

@@ -11,6 +11,7 @@ import { paintIcons } from '../../icons.js';
 import { sportById } from '../../registry.js';
 import { buildRounds, ROUNDS } from './questions.js';
 import { TIME_LIMIT_MS, isWon, scoreOf, shareText, shareSquares } from './logic.js';
+import { pauseWithPanel } from '../../ui/panel-pause.js';
 
 const GAME = 'league-pick';
 const TICK_MS = 100;
@@ -245,6 +246,8 @@ bootGame({
     let last = 0;
     let tickId = null;
     let nextId = null;
+    let heldNext = false; // the panel opened between two rounds: the next one waits
+    let pause = null;
     let finished = false;
 
     const reduced = () => globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
@@ -267,7 +270,6 @@ bootGame({
       const q = rounds[index];
       locked = false;
       remaining = TIME_LIMIT_MS;
-      last = performance.now();
       roundEl.textContent = t('league-pick.round', { n: index + 1, total });
       scoreEl.textContent = t('league-pick.score', { pts: scoreOf(answers).points });
       prompt.replaceChildren(subjectBlock(q), el('h3', { class: 'lp-question' }, t(q.prompt, q.vars)));
@@ -275,8 +277,30 @@ bootGame({
       feedback.textContent = '';
       paintIcons(prompt);
       paintTimer();
+      runClock();
+    }
+
+    function runClock() {
       clearInterval(tickId);
-      tickId = setInterval(tick, TICK_MS);
+      last = performance.now();
+      if (!pause.active()) tickId = setInterval(tick, TICK_MS);
+    }
+
+    function onPause() {
+      if (!locked && !finished) tick(); // the time up to now counts, and may end the round
+      clearInterval(tickId);
+      if (nextId !== null) {
+        clearTimeout(nextId);
+        nextId = null;
+        heldNext = true;
+      }
+    }
+
+    function onResume() {
+      if (heldNext) {
+        heldNext = false;
+        nextId = setTimeout(advance, NEXT_MS);
+      } else if (!locked && !finished) runClock();
     }
 
     function optionCard(o, i) {
@@ -357,9 +381,11 @@ bootGame({
     window.addEventListener('keydown', onKey);
 
     if (index >= total) { end(); return null; }
+    pause = pauseWithPanel({ root: ctx.root, onPause, onResume });
     startRound();
 
     return () => {
+      pause.stop();
       window.removeEventListener('keydown', onKey);
       clearInterval(tickId);
       clearTimeout(nextId);
