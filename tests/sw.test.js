@@ -48,7 +48,7 @@ test('the offline list has CHANGELOG.md (the "What\'s new" panel) and no other M
   }
 });
 
-test('the changelog panel files are offline (vendor/hub-kit, the copies of kit-v0.4.0)', () => {
+test('the changelog panel files are offline (vendor/hub-kit, the copies of kit-v0.4.1)', () => {
   for (const f of ['vendor/hub-kit/changelog.js', 'vendor/hub-kit/elements/changelog.js', 'vendor/hub-kit/elements/changelog.css']) {
     assert.ok(files.includes(f), f);
   }
