@@ -2,9 +2,15 @@
 
 One version per change that players can notice, newest first. A feature bumps the minor version (0.x.0), a fix bumps the
 patch version (0.x.y). Documentation, CI and other internal changes have no version. The version at the top is the one
-in `package.json`; the app shows it at the bottom of the settings menu.
+in `package.json`; the app shows it at the bottom of the settings menu, where it opens this list as "What's new".
 
 Versions before 0.20.0 were numbered afterwards from the commit history: `package.json` said 0.1.0 until then.
+
+## 0.22.0 - 2026-12-28
+
+### Minor Changes
+
+- The version opens a What's new panel with the changes of each version.
 
 ## 0.21.0 - 2026-12-27
 

@@ -73,6 +73,7 @@ const page = ({ base, title, path, styles, script }) => `<!doctype html>
 <link rel="stylesheet" href="${base}vendor/pebble/tokens.css">
 <link rel="stylesheet" href="${base}styles/fonts.css">
 <link rel="stylesheet" href="${base}styles/games.css">
+<link rel="stylesheet" href="${base}vendor/hub-kit/elements/changelog.css">
 ${styles.map((s) => `<link rel="stylesheet" href="${base}styles/${s}">`).join('\n')}
 <script type="module" src="${base}${script}"></script>
 <script src="https://stats.tdouillard.fr/s.js" data-site="daily" defer></script>

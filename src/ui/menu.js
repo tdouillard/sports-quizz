@@ -1,5 +1,6 @@
 /* Settings menu of the top bar: a gear button that opens a Pebble popover (pb-menu). It holds the language and theme (the
-   Hub's shared preferences), and offline mode and install when the browser allows them, then the app version.
+   Hub's shared preferences), and offline mode and install when the browser allows them, then the app version, which opens
+   the "What's new" panel (<hub-changelog>, the kit's element in vendor/hub-kit/elements/).
    The home page rebuilds the top bar on every render, so nothing is listened to while the menu is closed: the document
    listeners and the pwa subscription exist only while it is open. */
 import { el } from './dom.js';
@@ -8,24 +9,38 @@ import { addStrings, t, getLang, setLang, LANGUAGES } from '../engine/i18n.js';
 import { getTheme, setTheme } from '../../vendor/hub-kit/prefs.js';
 import { getPwaState, onPwaChange, promptInstall, retryOffline, setOffline } from '../pwa.js';
 import { VERSION } from '../version.js';
+import { HubChangelog } from '../../vendor/hub-kit/elements/changelog.js';
+
+if (globalThis.customElements && !customElements.get('hub-changelog')) customElements.define('hub-changelog', HubChangelog);
+/* The CHANGELOG.md at the site root, whatever page this module runs for (/ or /play/<game>/). */
+const CHANGELOG_URL = new URL('../../CHANGELOG.md', import.meta.url).href;
+/* The panel covers the page: while it is open, its keys are for the panel only, so a game's key handlers (window listeners)
+   do not play under it. Escape is still handled by the panel itself, on the same element. */
+window.addEventListener('keydown', (event) => {
+  if (document.querySelector('.hub-changelog-backdrop')) event.stopPropagation();
+}, true);
+/* The panel is in <body>, outside this menu: a click or a focus there is not "outside" for the menu while it is open. A click
+   is judged by the path it took when it started: the panel re-renders its own buttons, so the target may be detached by now. */
+const inChangelog = (node) => Boolean(node?.closest?.('.hub-changelog-backdrop'));
+const clickedInChangelog = (event) => event.composedPath().some((node) => node.classList?.contains?.('hub-changelog-backdrop'));
 
 addStrings({
   en: {
-    'menu.open': 'Settings', 'menu.version': 'Version {version}', 'menu.theme': 'Theme', 'menu.light': 'Light', 'menu.dark': 'Dark',
+    'menu.open': 'Settings', 'menu.theme': 'Theme', 'menu.light': 'Light', 'menu.dark': 'Dark',
     'menu.offline': 'Offline mode', 'menu.offlineHint': 'Play every game without internet. Uses about 14 MB.',
     'menu.offlineDownloading': 'Downloading… {done}/{total}', 'menu.offlineReady': 'Ready offline.', 'menu.offlineError': 'Download failed.',
     'menu.offlineConfirm': 'You are offline. If you turn off offline mode, the app will not open again until you are back online. Your stats are kept. Turn it off anyway?',
     'menu.install': 'Install the app', 'menu.installIos': 'To install: Share, then Add to Home Screen.',
   },
   fr: {
-    'menu.open': 'Réglages', 'menu.version': 'Version {version}', 'menu.theme': 'Thème', 'menu.light': 'Clair', 'menu.dark': 'Sombre',
+    'menu.open': 'Réglages', 'menu.theme': 'Thème', 'menu.light': 'Clair', 'menu.dark': 'Sombre',
     'menu.offline': 'Mode hors ligne', 'menu.offlineHint': 'Jouez à tous les jeux sans connexion. Environ 14\u00a0Mo.',
     'menu.offlineDownloading': 'Téléchargement… {done}/{total}', 'menu.offlineReady': 'Disponible hors ligne.', 'menu.offlineError': 'Échec du téléchargement.',
     'menu.offlineConfirm': 'Vous êtes hors connexion. Si vous désactivez le mode hors ligne, l’application ne s’ouvrira plus tant que vous ne serez pas reconnecté. Vos statistiques sont conservées. Désactiver quand même\u00a0?',
     'menu.install': 'Installer l’application', 'menu.installIos': 'Pour installer\u00a0: touchez Partager, puis «\u00a0Sur l’écran d’accueil\u00a0».',
   },
   de: {
-    'menu.open': 'Einstellungen', 'menu.version': 'Version {version}', 'menu.theme': 'Design', 'menu.light': 'Hell', 'menu.dark': 'Dunkel',
+    'menu.open': 'Einstellungen', 'menu.theme': 'Design', 'menu.light': 'Hell', 'menu.dark': 'Dunkel',
     'menu.offline': 'Offline-Modus', 'menu.offlineHint': 'Alle Spiele ohne Internet spielen. Benötigt etwa 14 MB.',
     'menu.offlineDownloading': 'Wird heruntergeladen… {done}/{total}', 'menu.offlineReady': 'Offline verfügbar.', 'menu.offlineError': 'Download fehlgeschlagen.',
     'menu.offlineConfirm': 'Sie sind offline. Wenn Sie den Offline-Modus ausschalten, lässt sich die App erst wieder öffnen, wenn Sie online sind. Ihre Statistiken bleiben erhalten. Trotzdem ausschalten?',
@@ -141,6 +156,8 @@ export function createMenu() {
     for (const b of themeButtons) b.setAttribute('aria-pressed', String(b.dataset.themeValue === theme));
   }
 
+  const changelog = el('hub-changelog', { version: VERSION, 'app-id': 'sports-quizz', src: CHANGELOG_URL });
+
   const panel = el('div', { class: 'pb-menu', id, hidden: true },
     el('div', { class: 'pb-menu__group', role: 'group', 'aria-labelledby': langId },
       el('span', { class: 'pb-menu__label', id: langId }, t('lang')),
@@ -150,13 +167,13 @@ export function createMenu() {
       el('div', { class: 'pb-seg' }, themeButtons)),
     offline ? offline.section : null,
     install.section,
-    el('p', { class: 'pb-menu__version' }, t('menu.version', { version: VERSION })));
+    el('div', { class: 'pb-menu__version' }, changelog));
 
   let open = false;
   let stopPwa = null;
 
   function onDocumentClick(event) {
-    if (!wrap.contains(event.target)) setOpen(false);
+    if (!wrap.contains(event.target) && !clickedInChangelog(event)) setOpen(false);
   }
   function onDocumentKey(event) {
     if (event.key === 'Escape') { setOpen(false); gear.focus(); }
@@ -191,8 +208,11 @@ export function createMenu() {
   gear.addEventListener('click', () => setOpen(!open));
   // Focus that leaves the menu closes it. A null relatedTarget (a click on plain text in the panel) does not.
   wrap.addEventListener('focusout', (event) => {
-    if (open && event.relatedTarget && !wrap.contains(event.relatedTarget)) setOpen(false);
+    const next = event.relatedTarget;
+    if (open && next && !wrap.contains(next) && !inChangelog(next)) setOpen(false);
   });
+  // Closing the panel (Escape, the close button, a click outside it) puts the focus back on its line, inside this menu,
+  // which stays open: the kit does that itself before it dispatches hub-changelog-close.
 
   wrap.append(gear, panel);
   return wrap;

@@ -15,7 +15,7 @@ const FLAG = /^[a-z]{2}(-[a-z]{3})?\.svg$/; // the flags src/ui/badge.js can req
 export function isOffline(path) {
   const parts = path.split('/');
   if (parts.some((part) => part.startsWith('.'))) return false;
-  if (path.endsWith('.md')) return false;
+  if (path.endsWith('.md')) return path === 'CHANGELOG.md'; // the "What's new" panel reads it; no other document is kept
   if (path === 'index.html' || path === 'manifest.webmanifest') return true;
   if (parts[0] === 'assets') return parts.length === 2 && /\.(png|svg)$/.test(path) && path !== 'assets/og-image.png';
   if (parts[0] === 'puzzles') return !parts.includes('fixtures');

@@ -163,7 +163,11 @@ function onTabKey(e) {
   choose(SPORTS[next].id, { focus: true });
 }
 
+let renderLater = false; // a render asked for while the "What's new" panel is open: it waits for the panel to close
+
 function render({ focusTab = false } = {}) {
+  // The panel is in <body>: re-rendering the page would close it under the reader.
+  if (document.querySelector('.hub-changelog-backdrop')) { renderLater = true; return; }
   clearInterval(clock);
   renderedDay = todayKey();
   document.body.dataset.sport = sport;
@@ -191,5 +195,6 @@ function render({ focusTab = false } = {}) {
 // games and the streak are current. One listener pair for the whole page, not one per render.
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') render(); });
 window.addEventListener('pageshow', (e) => { if (e.persisted) render(); });
+document.addEventListener('hub-changelog-close', () => { if (renderLater) { renderLater = false; render(); } });
 
 render();

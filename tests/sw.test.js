@@ -33,10 +33,25 @@ test('the offline list has no fixtures, no worker, no tests, docs, screenshots o
   for (const f of files) {
     assert.ok(!f.includes('fixtures'), f);
     assert.ok(!/^(sw\.js|tests\/|docs\/|screenshots\/|scripts\/|LICENSE)/.test(f), f);
-    assert.ok(!f.endsWith('.md'), f);
+    assert.ok(!f.endsWith('.md') || f === 'CHANGELOG.md', f);
     assert.ok(!f.split('/').some((p) => p.startsWith('.')), f);
   }
   assert.ok(!files.includes('assets/og-image.png'));
+});
+
+test('the offline list has CHANGELOG.md (the "What\'s new" panel) and no other Markdown file', () => {
+  assert.ok(files.includes('CHANGELOG.md'));
+  assert.ok(isOffline('CHANGELOG.md'));
+  for (const f of ['README.md', 'PLAN.md', 'CONTRIBUTING.md', 'CLAUDE.md', 'AGENTS.md', 'docs/DATA.md', 'play/x/CHANGELOG.md']) {
+    assert.ok(!isOffline(f), f);
+    assert.ok(!files.includes(f), f);
+  }
+});
+
+test('the changelog panel files are offline (vendor/hub-kit, the copies of kit-v0.4.0)', () => {
+  for (const f of ['vendor/hub-kit/changelog.js', 'vendor/hub-kit/elements/changelog.js', 'vendor/hub-kit/elements/changelog.css']) {
+    assert.ok(files.includes(f), f);
+  }
 });
 
 test('flags: only the codes src/ui/badge.js can request', () => {
