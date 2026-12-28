@@ -7,7 +7,7 @@ import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import vm from 'node:vm';
 import { GAMES } from '../src/registry.js';
-import { listFiles, buildSw, isOffline } from '../scripts/sw.js';
+import { listFiles, buildSw, isOffline, CHANGELOGS } from '../scripts/sw.js';
 import { manifestJson } from '../scripts/pages.js';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
@@ -33,22 +33,26 @@ test('the offline list has no fixtures, no worker, no tests, docs, screenshots o
   for (const f of files) {
     assert.ok(!f.includes('fixtures'), f);
     assert.ok(!/^(sw\.js|tests\/|docs\/|screenshots\/|scripts\/|LICENSE)/.test(f), f);
-    assert.ok(!f.endsWith('.md') || f === 'CHANGELOG.md', f);
+    assert.ok(!f.endsWith('.md') || CHANGELOGS.includes(f), f);
     assert.ok(!f.split('/').some((p) => p.startsWith('.')), f);
   }
   assert.ok(!files.includes('assets/og-image.png'));
 });
 
-test('the offline list has CHANGELOG.md (the "What\'s new" panel) and no other Markdown file', () => {
-  assert.ok(files.includes('CHANGELOG.md'));
-  assert.ok(isOffline('CHANGELOG.md'));
-  for (const f of ['README.md', 'PLAN.md', 'CONTRIBUTING.md', 'CLAUDE.md', 'AGENTS.md', 'docs/DATA.md', 'play/x/CHANGELOG.md']) {
+test('the offline list has the changelog and its translations (the "What\'s new" panel) and no other Markdown file', () => {
+  assert.deepEqual(CHANGELOGS, ['CHANGELOG.md', 'CHANGELOG.fr.md', 'CHANGELOG.de.md']);
+  for (const f of CHANGELOGS) {
+    assert.ok(files.includes(f), f);
+    assert.ok(isOffline(f), f);
+  }
+  assert.deepEqual(files.filter((f) => f.endsWith('.md')), [...CHANGELOGS].sort());
+  for (const f of ['CHANGELOG.es.md', 'README.md', 'PLAN.md', 'CONTRIBUTING.md', 'CLAUDE.md', 'AGENTS.md', 'docs/DATA.md', 'play/x/CHANGELOG.md', 'play/x/CHANGELOG.fr.md']) {
     assert.ok(!isOffline(f), f);
     assert.ok(!files.includes(f), f);
   }
 });
 
-test('the changelog panel files are offline (vendor/hub-kit, the copies of kit-v0.4.2)', () => {
+test('the changelog panel files are offline (vendor/hub-kit, the copies of kit-v0.5.0)', () => {
   for (const f of ['vendor/hub-kit/changelog.js', 'vendor/hub-kit/elements/changelog.js', 'vendor/hub-kit/elements/changelog.css']) {
     assert.ok(files.includes(f), f);
   }

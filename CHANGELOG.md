@@ -6,6 +6,12 @@ in `package.json`; the app shows it at the bottom of the settings menu, where it
 
 Versions before 0.20.0 were numbered afterwards from the commit history: `package.json` said 0.1.0 until then.
 
+## 0.23.0 - 2026-12-28
+
+### Minor Changes
+
+- The What's new panel shows the changes in the app's language: English, French or German.
+
 ## 0.22.1 - 2026-12-28
 
 ### Patch Changes

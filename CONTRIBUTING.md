@@ -17,6 +17,8 @@
 One version per change that players can notice, in the same PR; documentation, CI and internal changes have none.
 1. Add the version at the top of `CHANGELOG.md`: a feature bumps the minor version (`### Minor Changes`), a fix bumps the
    patch version (`### Patch Changes`). Write what changes for the player, not the code.
+   Translate the same entry into `CHANGELOG.fr.md` and `CHANGELOG.de.md` in the same PR: the same version, date and sections,
+   and the same number of items in each section.
 2. Set the same version in `package.json`.
 3. Run `npm run pages` (writes `src/version.js`, shown at the bottom of the settings menu), then `npm run sw`.
 

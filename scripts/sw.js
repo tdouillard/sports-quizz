@@ -10,12 +10,14 @@ const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
 const TEMPLATE = join(ROOT, 'scripts', 'sw-template.js');
 const FOLDERS = ['play', 'assets', 'src', 'styles', 'vendor', 'data', 'maps', 'puzzles'];
 const FLAG = /^[a-z]{2}(-[a-z]{3})?\.svg$/; // the flags src/ui/badge.js can request
+/** The Markdown files kept offline: the English changelog and its translations (the "What's new" panel reads them). */
+export const CHANGELOGS = ['CHANGELOG.md', 'CHANGELOG.fr.md', 'CHANGELOG.de.md'];
 
 /** Should this file (relative posix path) be kept offline? Pure: no file access. */
 export function isOffline(path) {
   const parts = path.split('/');
   if (parts.some((part) => part.startsWith('.'))) return false;
-  if (path.endsWith('.md')) return path === 'CHANGELOG.md'; // the "What's new" panel reads it; no other document is kept
+  if (path.endsWith('.md')) return CHANGELOGS.includes(path); // the "What's new" panel reads them; no other document is kept
   if (path === 'index.html' || path === 'manifest.webmanifest') return true;
   if (parts[0] === 'assets') return parts.length === 2 && /\.(png|svg)$/.test(path) && path !== 'assets/og-image.png';
   if (parts[0] === 'puzzles') return !parts.includes('fixtures');

@@ -156,7 +156,7 @@ export function createMenu() {
     for (const b of themeButtons) b.setAttribute('aria-pressed', String(b.dataset.themeValue === theme));
   }
 
-  const changelog = el('hub-changelog', { version: VERSION, 'app-id': 'sports-quizz', src: CHANGELOG_URL });
+  const changelog = el('hub-changelog', { version: VERSION, 'app-id': 'sports-quizz', src: CHANGELOG_URL, langs: 'fr de' });
 
   const panel = el('div', { class: 'pb-menu', id, hidden: true },
     el('div', { class: 'pb-menu__group', role: 'group', 'aria-labelledby': langId },
